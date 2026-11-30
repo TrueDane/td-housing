@@ -97,3 +97,21 @@ end)
 exports("RevokeAccess", function(propertyId, identifier)
 	return PropertyCapabilityService.RevokeAccess(propertyId, identifier)
 end)
+
+local rentalExports = {
+	ConfigureRental = PropertyCapabilityService.ConfigureRental,
+	SyncRental = PropertyCapabilityService.SyncRental,
+	ConfirmRentalVacant = PropertyCapabilityService.ConfirmRentalVacant,
+	ValidateNewRentalStash = PropertyCapabilityService.ValidateNewRentalStash,
+	OpenRentalPickup = PropertyCapabilityService.OpenRentalPickup,
+}
+
+for name, handler in pairs(rentalExports) do
+	exports(name, function(...)
+		if GetInvokingResource() ~= "td_rentals" then
+			return nil, "FORBIDDEN"
+		end
+
+		return handler(...)
+	end)
+end

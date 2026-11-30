@@ -13,7 +13,7 @@ It owns the physical and persistent housing layer used by products such as `td_r
 - stash and wardrobe capabilities;
 - property-specific feature settings.
 
-Business workflows such as valuation, auctions, sales, leases and Realtor-company ownership belong in `td_realtor`.
+Valuation, auctions, sales and Realtor leases belong in `td_realtor`. NPC rental contracts and billing belong in `td_rentals`.
 External resources must integrate through the TD-Housing public API instead of reading or writing the Housing database directly.
 
 ## Architecture
@@ -56,6 +56,14 @@ Optional capabilities depend on configured bridge providers:
 - legacy apartment stash migration: supported inventory provider.
 
 Provider-specific resources must start before TD-Housing when selected.
+
+## Dedicated NPC rental properties
+
+Rental properties require Bridge `0.10.0-rc.1`, the patched ox_doorlock provider and the restricted ox_inventory capability. Use a dedicated unowned MLO, an accurate MLO polygon, one fixed storage placement, a wardrobe placement and named Housing MLO doors. Keep dedicated units out of Realtor listings.
+
+Only the `td_rentals` server resource may call `ConfigureRental`, `ConfirmRentalVacant`, `SyncRental`, `ValidateNewRentalStash` and `OpenRentalPickup`. Rental management is persisted in the existing Housing capability data. Each contract uses its own restricted inventory. Residents can access it while inside the MLO, and guests receive door access. Closing confirms session invalidation, durable door changes and removal from the MLO before Housing acknowledges success. Archived pickups use a separate, withdrawal-only opening for the matching character.
+
+A nonempty or unreadable legacy property stash prevents adoption. Reconcile it using the rental upgrade guide before enabling the unit. Ordinary properties continue to use the standard ownership, access and property stash paths.
 
 ## Public server API
 
@@ -241,3 +249,4 @@ Before a release:
 - temporary debug/test commands and release-preparation workflows must not ship;
 - README, CHANGELOG and migrations must match the release;
 - relevant in-game smoke tests and Resmon measurements must be recorded.
+

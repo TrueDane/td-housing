@@ -116,15 +116,25 @@ local function convertToVector(zone, garden)
 end
 
 function Property:RegisterMlo()
-    local data = lib.callback.await("ps-housing:cb:getMainMloDoor", false, self.property_id, 1)
-    if not data then return end
-    
-    local coords = data.objCoords or data.coords or data.doors[1] and data.doors[1].coords or data.doors[1].objCoords
-    local zoneData = type(self.propertyData.zone_data) == 'string' and json.decode(self.propertyData.zone_data) or self.propertyData.zone_data
-    if not zoneData then return end
+    local data = lib.callback.await('ps-housing:cb:getMainMloDoor', false, self.property_id, 1)
+    if not data then
+        return
+    end
 
-    -- we creating point only if mlo is owned by someone
-    if self.propertyData.owner then
+    local leaf = data.doors and data.doors[1]
+    local coords = data.objCoords or data.coords or leaf and (leaf.coords or leaf.objCoords)
+    if not coords then
+        return
+    end
+    local zoneData = type(self.propertyData.zone_data) == 'string' and json.decode(self.propertyData.zone_data)
+        or self.propertyData.zone_data
+    if not zoneData then
+        return
+    end
+
+    local storage = self.propertyData.storage_data
+    local rentalAccess = type(storage) == 'table' and storage.rental_managed and self.has_access
+    if self.propertyData.owner or rentalAccess then
         self.mloData = {}
         self.mloData.point = lib.points.new({
             coords = vec3(coords.x, coords.y, coords.z),
@@ -135,23 +145,23 @@ function Property:RegisterMlo()
             onExit = function()
                 self:UnloadFurnitures()
                 self.propertyData.furnitures = {}
-            end
+            end,
         })
     end
 
     if self.owner or self.has_access then
-    -- this only for who have access or owning the house
+        -- this only for who have access or owning the house
         self.mloData = self.mloData or {}
         self.mloData.poly = lib.zones.poly({
             points = convertToVector(zoneData.points),
             thickness = zoneData.thickness + 3,
             debug = Config.DebugMode,
             onEnter = function()
-                TriggerServerEvent("ps-housing:server:enterProperty", self.property_id,nil,true)
+                TriggerServerEvent('ps-housing:server:enterProperty', self.property_id, nil, true)
             end,
             onExit = function()
                 self:LeaveShell()
-            end
+            end,
         })
     end
 
@@ -878,12 +888,45 @@ function Property:UpdateDoor(newDoor, newStreet, newRegion)
     self:RegisterPropertyEntrance()
 end
 
+function Property:RefreshRentalMlo()
+    if self.propertyData.shell ~= 'mlo' then
+        return
+    end
+
+    if self.mloData then
+        if self.mloData.poly then
+            self.mloData.poly:remove()
+        end
+        if self.mloData.point then
+            self.mloData.point:remove()
+        end
+        self.mloData = nil
+    end
+
+    if not self.has_access then
+        self:LeaveShell()
+        self:UnloadFurnitures()
+        self.propertyData.furnitures = {}
+        return
+    end
+
+    self:RegisterMlo()
+end
+
 function Property:UpdateHas_access(newHas_access)
     local citizenid = PlayerData.citizenid
     self.propertyData.has_access = newHas_access
+    local previouslyAllowed = self.has_access
     self.has_access = lib.table.contains(newHas_access, citizenid)
 
-    if not self.inProperty then return end
+    local storage = self.propertyData.storage_data
+    if type(storage) == 'table' and storage.rental_managed and previouslyAllowed ~= self.has_access then
+        self:RefreshRentalMlo()
+    end
+
+    if not self.inProperty then
+        return
+    end
 
     self:RemoveMenus()
     self:GiveMenus()
@@ -929,6 +972,17 @@ RegisterNetEvent("ps-housing:client:enterProperty", function(property_id, spawn)
         return
     else
         property:EnterShell()
+    end
+end)
+
+RegisterNetEvent('td_housing:client:rentalAccessRevoked', function(propertyId)
+    if source ~= 65535 then
+        return
+    end
+
+    local property = Property.Get(propertyId)
+    if property then
+        property:LeaveShell()
     end
 end)
 

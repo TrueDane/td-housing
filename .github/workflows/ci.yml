@@ -53,6 +53,7 @@ jobs:
             tests/property_mutation_service.lua
             tests/property_map_registry.lua
             tests/property_owner_registry.lua
+            tests/rental_contracts.lua
 
       - name: Install Lua 5.4
         run: |
@@ -93,6 +94,7 @@ jobs:
           luac5.4 -p tests/property_mutation_service.lua
           luac5.4 -p tests/property_map_registry.lua
           luac5.4 -p tests/property_owner_registry.lua
+          luac5.4 -p tests/rental_contracts.lua
 
       - name: Check migrated runtime boundaries
         run: |
@@ -114,7 +116,7 @@ jobs:
 
       - name: Check release metadata
         run: |
-          grep -n 'version("0.1.0")' fxmanifest.lua
+          grep -nE '^version\("[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?"\)$' fxmanifest.lua
           grep -n 'td_bridge` 0.7.0+' README.md
           test ! -e .github/workflows/format-release-ready.yml
 
@@ -132,6 +134,9 @@ jobs:
 
       - name: Run property owner registry tests
         run: lua5.4 tests/property_owner_registry.lua
+
+      - name: Run dedicated rental contract tests
+        run: lua5.4 tests/rental_contracts.lua
 
   nui:
     runs-on: ubuntu-latest

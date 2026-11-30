@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-rc.1
+
+- Added a server-only NPC rental boundary for dedicated MLO properties.
+- Added contract-specific storage, verified access synchronization, MLO eviction and withdrawal-only pickup.
+- Preserved the existing ownership and ordinary property stash paths. Rental markers use existing capability fields.
+
 ## Unreleased — property owner registry
 
 - Added read-only server export `GetPropertyOwnerEntries()` with owned-property identifier, Housing ID and address.
@@ -65,3 +71,4 @@ All notable TD-Housing TrueDane 3.0 migration changes are documented here.
 - TD-Housing requires `td_bridge` 0.7.0+ for the consolidated TrueDane 3.0 runtime boundary.
 - Existing property data and legacy-compatible internal event flows are preserved during migration.
 - New TrueDane integrations must use the public Housing API and must not depend on internal `ps-housing:*` events or the Housing database schema.
+

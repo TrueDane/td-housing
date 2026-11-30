@@ -306,6 +306,10 @@ local function syncCapabilities(property)
 end
 
 local function actorCanManageAccess(property)
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
+		return false
+	end
+
 	if isServerInvocation() then
 		return true
 	end
@@ -405,6 +409,10 @@ Property.new = function(self, propertyData)
 
 	if originalRegisterInventory then
 		inventoryProvider.RegisterInventory = function(stash, label)
+			if propertyData.storage_data and propertyData.storage_data.rental_managed then
+				return true
+			end
+
 			storageRegistrationIndex = storageRegistrationIndex + 1
 			local furniture = storageFurnitures[storageRegistrationIndex]
 			local stableStashId = furniture and furniture.stash_id or stash
@@ -436,6 +444,14 @@ end
 
 Property.PlayerEnter = function(self, playerSource)
 	local identifier = getIdentifier(playerSource)
+	local rentalStorage = self.propertyData.storage_data
+	if
+		rentalStorage
+		and rentalStorage.rental_managed
+		and (self.rentalUpdating or not PropertyCapabilities.HasDoorAccess(self.propertyData, identifier))
+	then
+		return false
+	end
 
 	if
 		not PropertyCapabilities.HasDoorAccess(self.propertyData, identifier)
@@ -545,6 +561,10 @@ function PropertyCapabilityService.ApplySettings(propertyId, settings)
 		return nil, "PROPERTY_NOT_FOUND"
 	end
 
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
+		return nil, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	if type(settings) ~= "table" then
 		return nil, "INVALID_SETTINGS"
 	end
@@ -577,6 +597,10 @@ function PropertyCapabilityService.GrantAccess(propertyId, identifier, role)
 
 	if not property then
 		return nil, "PROPERTY_NOT_FOUND"
+	end
+
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
+		return nil, "PROPERTY_MANAGED_BY_RENTALS"
 	end
 
 	if type(identifier) ~= "string" or identifier == "" then
@@ -625,6 +649,10 @@ function PropertyCapabilityService.RevokeAccess(propertyId, identifier)
 		return nil, "PROPERTY_NOT_FOUND"
 	end
 
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
+		return nil, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local accessData = property.propertyData.access_data
 	local removed = false
 
@@ -652,6 +680,339 @@ function PropertyCapabilityService.RevokeAccess(propertyId, identifier)
 	return true
 end
 
+local function rentalStashId(contractId)
+	if type(contractId) == "string" and contractId:match("^[1-9]%d*$") and #contractId <= 20 then
+		return "rental_" .. contractId
+	end
+end
+
+local function rentalProperty(propertyId)
+	local property = Property.Get(propertyId)
+
+	if not property or property.propertyData.shell ~= "mlo" then
+		return nil
+	end
+
+	local owner = property.propertyData.owner
+	if owner and owner ~= "" then
+		return nil
+	end
+
+	return property
+end
+
+local rentalUnlock = {
+	__close = function(property)
+		property.value.rentalUpdating = nil
+	end,
+}
+
+local function beginRentalUpdate(property)
+	if property.rentalUpdating then
+		return nil
+	end
+
+	property.rentalUpdating = true
+	return setmetatable({ value = property }, rentalUnlock)
+end
+
+local rentalZones = setmetatable({}, { __mode = "k" })
+
+local function rentalZone(property)
+	local zone = property.propertyData.zone_data
+	if type(zone) == "string" then
+		zone = json.decode(zone)
+	end
+
+	if
+		type(zone) ~= "table"
+		or type(zone.points) ~= "table"
+		or #zone.points < 3
+		or type(zone.thickness) ~= "number"
+		or zone.thickness <= 0
+	then
+		return nil
+	end
+
+	local points = {}
+	for index, point in ipairs(zone.points) do
+		if not tonumber(point.x) or not tonumber(point.y) or not tonumber(point.z) then
+			return nil
+		end
+
+		points[index] = vector3(tonumber(point.x), tonumber(point.y), tonumber(point.z))
+	end
+
+	return lib.zones.poly({ points = points, thickness = zone.thickness })
+end
+
+function PropertyCapabilityService.ConfigureRental(propertyId, settings)
+	local property = rentalProperty(propertyId)
+	if not property or type(settings) ~= "table" then
+		return nil, "RENTAL_CONFIGURATION_UNAVAILABLE"
+	end
+
+	local ready, errorCode = TD.Inventory.IsRestrictedStashReady()
+	if ready ~= true then
+		return nil, errorCode or "RENTAL_STORAGE_UNAVAILABLE"
+	end
+
+	local lock <close> = beginRentalUpdate(property)
+	if not lock then
+		return nil, "RENTAL_UPDATE_BUSY"
+	end
+
+	local data = property.propertyData
+	local storageCount = 0
+	for index = 1, #data.furnitures do
+		local furniture = data.furnitures[index]
+		if furniture.type == "storage" then
+			storageCount = storageCount + 1
+			if
+				not data.storage_data.rental_managed
+				and TD.Inventory.IsEmpty(storageStashId(property, furniture.id)) ~= true
+			then
+				return nil, "LEGACY_RENTAL_STORAGE_REQUIRES_RECONCILIATION"
+			end
+		end
+	end
+
+	if
+		storageCount ~= 1
+		or not data.door_data
+		or not math.tointeger(data.door_data.count)
+		or data.door_data.count < 1
+		or data.apartment and data.apartment ~= ""
+	then
+		return nil, "RENTAL_REQUIRES_STORAGE_AND_DOORS"
+	end
+
+	if not rentalZones[property] then
+		rentalZones[property] = rentalZone(property)
+		if not rentalZones[property] then
+			return nil, "RENTAL_REQUIRES_MLO_ZONE"
+		end
+	end
+
+	local storage = data.storage_data
+	storage.rental_managed = true
+	storage.enabled = true
+	storage.slots = settings.slots
+	storage.maxWeight = settings.max_weight
+	storage.maxPlacements = 1
+	data.wardrobe_data = { enabled = true, maxPlacements = 1 }
+	data.furniture_mode = "fixed"
+
+	return syncCapabilities(property)
+end
+
+local function evictRemovedPlayers(property, allowed, exit)
+	local relocated = {}
+	for _, player in ipairs(GetPlayers()) do
+		local sourceId = tonumber(player)
+		local identifier = getIdentifier(sourceId)
+		local ped = GetPlayerPed(sourceId)
+		local inside = property.playersInside[player]
+		local inRoom = ped ~= 0
+			and GetPlayerRoutingBucket(sourceId) == 0
+			and rentalZones[property]:contains(GetEntityCoords(ped))
+
+		if identifier and not allowed[identifier] and (inside or inRoom) then
+			if TD.HasCapability("framework", "getMetadata") and TD.HasCapability("framework", "setMetadata") then
+				local metadata = TD.Player.GetMetadata(sourceId, "inside")
+				if type(metadata) == "table" and tostring(metadata.property_id) == tostring(property.property_id) then
+					metadata.property_id = nil
+					TD.Player.SetMetadata(sourceId, "inside", metadata)
+				end
+			end
+
+			if getIdentifier(sourceId) == identifier and GetPlayerPed(sourceId) == ped then
+				if inRoom and rentalZones[property]:contains(GetEntityCoords(ped)) then
+					SetEntityCoords(ped, exit.x, exit.y, exit.z, false, false, false, false)
+					relocated[sourceId] = identifier
+				end
+
+				TriggerClientEvent("td_housing:client:rentalAccessRevoked", sourceId, property.property_id)
+				if inside then
+					property:PlayerLeave(sourceId)
+				end
+			end
+		end
+	end
+
+	if next(relocated) then
+		Wait(50)
+	end
+
+	for sourceId, identifier in pairs(relocated) do
+		local ped = GetPlayerPed(sourceId)
+		if
+			ped ~= 0
+			and getIdentifier(sourceId) == identifier
+			and GetPlayerRoutingBucket(sourceId) == 0
+			and rentalZones[property]:contains(GetEntityCoords(ped))
+		then
+			return false
+		end
+	end
+
+	return true
+end
+
+function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, guests, exit)
+	local property = rentalProperty(propertyId)
+	local stashId = rentalStashId(contractId)
+	if
+		not property
+		or not rentalZones[property]
+		or not stashId
+		or type(guests) ~= "table"
+		or #guests > 63
+		or type(exit) ~= "vector3"
+		or rentalZones[property]:contains(exit)
+	then
+		return nil, "INVALID_RENTAL"
+	end
+
+	local lock <close> = beginRentalUpdate(property)
+	if not lock then
+		return nil, "RENTAL_UPDATE_BUSY"
+	end
+
+	local data = property.propertyData
+	local storage = data.storage_data
+	if
+		not storage.rental_managed
+		or (storage.rental_contract and storage.rental_contract ~= contractId)
+		or (storage.rental_closing and tenant)
+	then
+		return nil, "RENTAL_CONTRACT_CONFLICT"
+	end
+
+	local access, identifiers, allowed = {}, {}, {}
+	local function add(identifier, role)
+		if type(identifier) ~= "string" or #identifier == 0 or #identifier > 100 or allowed[identifier] then
+			return false
+		end
+
+		allowed[identifier] = true
+		identifiers[#identifiers + 1] = identifier
+		access[#access + 1] = { identifier = identifier, role = role }
+		return true
+	end
+
+	if tenant then
+		if not add(tenant, "resident") then
+			return nil, "INVALID_RENTAL_TENANT"
+		end
+
+		for _, identifier in ipairs(guests) do
+			if not add(identifier, "guest") then
+				return nil, "INVALID_RENTAL_GUEST"
+			end
+		end
+	else
+		storage.rental_contract = contractId
+		storage.rental_closing = true
+		if not syncCapabilities(property) then
+			return nil, "RENTAL_STATE_SAVE_FAILED"
+		end
+	end
+
+	if TD.Inventory.InvalidateRestrictedStash(stashId) ~= true then
+		return nil, "RENTAL_STORAGE_INVALIDATION_FAILED"
+	end
+
+	if not property:SetRentalDoorAccess(identifiers) then
+		return nil, "RENTAL_DOOR_VERIFICATION_FAILED"
+	end
+
+	if not evictRemovedPlayers(property, allowed, exit) then
+		return nil, "RENTAL_EVICTION_UNCONFIRMED"
+	end
+
+	-- Normalize merges legacy access, so update both representations together.
+	data.access_data = access
+	data.has_access = identifiers
+	storage = data.storage_data
+	storage.rental_contract = tenant and contractId or nil
+	storage.rental_closing = nil
+
+	if not syncCapabilities(property) then
+		storage = data.storage_data
+		storage.rental_contract = contractId
+		storage.rental_closing = not tenant or nil
+		return nil, "RENTAL_STATE_SAVE_FAILED"
+	end
+
+	return true
+end
+
+function PropertyCapabilityService.ConfirmRentalVacant(propertyId, exit)
+	local property = rentalProperty(propertyId)
+	if not property or not rentalZones[property] or type(exit) ~= "vector3" or rentalZones[property]:contains(exit) then
+		return nil, "INVALID_RENTAL"
+	end
+
+	local lock <close> = beginRentalUpdate(property)
+	if not lock then
+		return nil, "RENTAL_UPDATE_BUSY"
+	end
+
+	local data = property.propertyData
+	if not data.storage_data.rental_managed or data.storage_data.rental_contract then
+		return nil, "RENTAL_CONTRACT_CONFLICT"
+	end
+
+	if not property:SetRentalDoorAccess({}) then
+		return nil, "RENTAL_DOOR_VERIFICATION_FAILED"
+	end
+
+	if not evictRemovedPlayers(property, {}, exit) then
+		return nil, "RENTAL_EVICTION_UNCONFIRMED"
+	end
+
+	data.access_data = {}
+	data.has_access = {}
+	return syncCapabilities(property)
+end
+
+function PropertyCapabilityService.ValidateNewRentalStash(contractId, slots, maxWeight)
+	local stashId = rentalStashId(contractId)
+	if not stashId then
+		return nil, "STORAGE_NOT_FOUND"
+	end
+
+	return TD.Inventory.IsRestrictedStashEmpty(stashId, {
+		label = "Lejemålets lager",
+		slots = slots,
+		max_weight = maxWeight,
+	})
+end
+
+local function openRentalStash(sourceId, contractId, identifier, storage, withdrawOnly)
+	local stashId = rentalStashId(contractId)
+	if not stashId then
+		return nil, "STORAGE_NOT_FOUND"
+	end
+
+	return TD.Inventory.OpenRestrictedStash(sourceId, stashId, {
+		identifier = identifier,
+		label = withdrawOnly and "Afhentning af ejendele" or "Lejemålets lager",
+		slots = storage.slots,
+		max_weight = storage.maxWeight,
+		withdraw_only = withdrawOnly,
+	})
+end
+
+function PropertyCapabilityService.OpenRentalPickup(sourceId, contractId, identifier, slots, maxWeight)
+	if getIdentifier(sourceId) ~= identifier or type(identifier) ~= "string" then
+		return nil, "STORAGE_ACCESS_DENIED"
+	end
+
+	return openRentalStash(sourceId, contractId, identifier, { slots = slots, maxWeight = maxWeight }, true)
+end
+
 function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitureId)
 	local property = Property.Get(propertyId)
 
@@ -673,6 +1034,23 @@ function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitu
 
 	if not furniture or furniture.type ~= "storage" then
 		return nil, "STORAGE_NOT_FOUND"
+	end
+
+	local rentalStorage = property.propertyData.storage_data
+	if rentalStorage and rentalStorage.rental_managed then
+		local ped = GetPlayerPed(playerSource)
+		if
+			property.rentalUpdating
+			or rentalStorage.rental_closing
+			or not rentalZones[property]
+			or ped == 0
+			or GetPlayerRoutingBucket(playerSource) ~= 0
+			or not rentalZones[property]:contains(GetEntityCoords(ped))
+		then
+			return nil, "STORAGE_ACCESS_DENIED"
+		end
+
+		return openRentalStash(playerSource, rentalStorage.rental_contract, identifier, rentalStorage, false)
 	end
 
 	local stashId = storageStashId(property, furniture.id)
