@@ -715,6 +715,8 @@ local function beginRentalUpdate(property)
 	return setmetatable({ value = property }, rentalUnlock)
 end
 
+local rentalZones = setmetatable({}, { __mode = "k" })
+
 local function rentalZone(property)
 	local zone = property.propertyData.zone_data
 	if type(zone) == "string" then
@@ -784,9 +786,9 @@ function PropertyCapabilityService.ConfigureRental(propertyId, settings)
 		return nil, "RENTAL_REQUIRES_STORAGE_AND_DOORS"
 	end
 
-	if not property.rentalZone then
-		property.rentalZone = rentalZone(property)
-		if not property.rentalZone then
+	if not rentalZones[property] then
+		rentalZones[property] = rentalZone(property)
+		if not rentalZones[property] then
 			return nil, "RENTAL_REQUIRES_MLO_ZONE"
 		end
 	end
@@ -812,7 +814,7 @@ local function evictRemovedPlayers(property, allowed, exit)
 		local inside = property.playersInside[player]
 		local inRoom = ped ~= 0
 			and GetPlayerRoutingBucket(sourceId) == 0
-			and property.rentalZone:contains(GetEntityCoords(ped))
+			and rentalZones[property]:contains(GetEntityCoords(ped))
 
 		if identifier and not allowed[identifier] and (inside or inRoom) then
 			if TD.HasCapability("framework", "getMetadata") and TD.HasCapability("framework", "setMetadata") then
@@ -824,7 +826,7 @@ local function evictRemovedPlayers(property, allowed, exit)
 			end
 
 			if getIdentifier(sourceId) == identifier and GetPlayerPed(sourceId) == ped then
-				if inRoom and property.rentalZone:contains(GetEntityCoords(ped)) then
+				if inRoom and rentalZones[property]:contains(GetEntityCoords(ped)) then
 					SetEntityCoords(ped, exit.x, exit.y, exit.z, false, false, false, false)
 					relocated[sourceId] = identifier
 				end
@@ -847,7 +849,7 @@ local function evictRemovedPlayers(property, allowed, exit)
 			ped ~= 0
 			and getIdentifier(sourceId) == identifier
 			and GetPlayerRoutingBucket(sourceId) == 0
-			and property.rentalZone:contains(GetEntityCoords(ped))
+			and rentalZones[property]:contains(GetEntityCoords(ped))
 		then
 			return false
 		end
@@ -861,12 +863,12 @@ function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, gu
 	local stashId = rentalStashId(contractId)
 	if
 		not property
-		or not property.rentalZone
+		or not rentalZones[property]
 		or not stashId
 		or type(guests) ~= "table"
 		or #guests > 63
 		or type(exit) ~= "vector3"
-		or property.rentalZone:contains(exit)
+		or rentalZones[property]:contains(exit)
 	then
 		return nil, "INVALID_RENTAL"
 	end
@@ -947,7 +949,7 @@ end
 
 function PropertyCapabilityService.ConfirmRentalVacant(propertyId, exit)
 	local property = rentalProperty(propertyId)
-	if not property or not property.rentalZone or type(exit) ~= "vector3" or property.rentalZone:contains(exit) then
+	if not property or not rentalZones[property] or type(exit) ~= "vector3" or rentalZones[property]:contains(exit) then
 		return nil, "INVALID_RENTAL"
 	end
 
@@ -1039,10 +1041,10 @@ function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitu
 		if
 			property.rentalUpdating
 			or rentalStorage.rental_closing
-			or not property.rentalZone
+			or not rentalZones[property]
 			or ped == 0
 			or GetPlayerRoutingBucket(playerSource) ~= 0
-			or not property.rentalZone:contains(GetEntityCoords(ped))
+			or not rentalZones[property]:contains(GetEntityCoords(ped))
 		then
 			return nil, "STORAGE_ACCESS_DENIED"
 		end

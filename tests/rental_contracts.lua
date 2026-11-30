@@ -156,6 +156,7 @@ local configured, code = service.ConfigureRental(1, settings)
 assert(not configured and code == 'LEGACY_RENTAL_STORAGE_REQUIRES_RECONCILIATION')
 legacyEmpty = true
 assert(service.ConfigureRental(1, settings))
+assert(house.rentalZone == nil, 'server zone must stay out of client property snapshots')
 assert(service.ConfirmRentalVacant(1, outside))
 assert(not service.GrantAccess(1, 'stranger', 'guest'))
 assert(service.SyncRental(1, '11', 'tenant', { 'guest' }, outside))
