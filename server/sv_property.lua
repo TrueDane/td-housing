@@ -217,6 +217,10 @@ function Property:StartRaid()
 end
 
 function Property:UpdateFurnitures(furnitures, isGarden)
+	if self.propertyData.storage_data and self.propertyData.storage_data.rental_managed then
+		return false, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local newfurnitures = {}
 
 	for i = 1, #furnitures do
@@ -289,6 +293,10 @@ function Property:UpdatePrice(data)
 end
 
 function Property:UpdateForSale(data)
+	if self.propertyData.storage_data and self.propertyData.storage_data.rental_managed then
+		return false, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local forsale = data.forsale
 	local realtorSrc = data.realtorSrc
 
@@ -306,6 +314,10 @@ function Property:UpdateForSale(data)
 end
 
 function Property:UpdateShell(data)
+	if self.propertyData.storage_data and self.propertyData.storage_data.rental_managed then
+		return false, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local shell = data.shell
 	local realtorSrc = data.realtorSrc
 
@@ -338,6 +350,48 @@ local function containsIdentifier(identifiers, expected)
 	end
 
 	return false
+end
+
+function Property:SetRentalDoorAccess(identifiers)
+	local doorCount = self.propertyData.door_data and self.propertyData.door_data.count
+
+	if self.propertyData.shell ~= "mlo" or not math.tointeger(doorCount) or doorCount < 1 then
+		return false
+	end
+
+	for index = 1, doorCount do
+		local name = doorName(self.property_id, index)
+		local door = TD.Door.Get(name)
+
+		if not door then
+			return false
+		end
+
+		local function matches(characters)
+			if #characters ~= #identifiers then
+				return false
+			end
+
+			for i = 1, #identifiers do
+				if not containsIdentifier(characters, identifiers[i]) then
+					return false
+				end
+			end
+
+			return true
+		end
+
+		if TD.Door.SetRestrictedCharacters(name, identifiers) ~= true then
+			return false
+		end
+
+		door = TD.Door.Get(name)
+		if not door or not door.locked or not door.restricted or not matches(door.characters or {}) then
+			return false
+		end
+	end
+
+	return true
 end
 
 function Property:addMloDoorsAccess(citizenid)
@@ -458,6 +512,10 @@ function Property:UpdateImgs(data)
 end
 
 function Property:UpdateDoor(data)
+	if self.propertyData.storage_data and self.propertyData.storage_data.rental_managed then
+		return false, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local door = data.door
 
 	if not door then
@@ -542,6 +600,10 @@ function Property:UpdateGarage(data)
 end
 
 function Property:UpdateApartment(data)
+	if self.propertyData.storage_data and self.propertyData.storage_data.rental_managed then
+		return false, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local apartment = data.apartment
 	local realtorSrc = data.realtorSrc
 	local targetSrc = data.targetSrc
@@ -574,6 +636,10 @@ function Property:UpdateApartment(data)
 end
 
 function Property:DeleteProperty(data)
+	if self.propertyData.storage_data and self.propertyData.storage_data.rental_managed then
+		return false, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local realtorSrc = data.realtorSrc
 	local propertyid = self.property_id
 	local realtorName = GetPlayerName(realtorSrc)
@@ -642,6 +708,11 @@ RegisterNetEvent("ps-housing:server:enterProperty", function(property_id, spawn,
 
 	local citizenid = GetCitizenid(src)
 
+	if property.propertyData.storage_data.rental_managed then
+		property:PlayerEnter(src)
+		return
+	end
+
 	if property:CheckForAccess(citizenid) and not isanmlo then
 		Debug("Player has access to property")
 		if spawn == "spawn" then
@@ -696,6 +767,10 @@ RegisterNetEvent("ps-housing:server:raidProperty", function(property_id)
 
 	if not property then
 		Debug("Properties returned", json.encode(PropertiesTable, { indent = true }))
+		return
+	end
+
+	if property.propertyData.storage_data.rental_managed then
 		return
 	end
 

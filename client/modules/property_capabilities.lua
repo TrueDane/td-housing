@@ -117,7 +117,15 @@ RegisterNetEvent("td_housing:client:updateCapabilities", function(propertyId, da
 			property.propertyData.access_data = data.access_data or property.propertyData.access_data
 			property.propertyData.has_access = data.has_access or property.propertyData.has_access
 			property.propertyData.furniture_mode = data.furniture_mode or property.propertyData.furniture_mode
-			property.propertyData.storage_data = data.storage_data or property.propertyData.storage_data
+			local previousStorage = property.propertyData.storage_data
+			property.propertyData.storage_data = data.storage_data or previousStorage
+			if
+				data.storage_data
+				and data.storage_data.rental_managed
+				and (type(previousStorage) ~= "table" or not previousStorage.rental_managed)
+			then
+				property:RefreshRentalMlo()
+			end
 			property.propertyData.wardrobe_data = data.wardrobe_data or property.propertyData.wardrobe_data
 		end
 	end

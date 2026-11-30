@@ -35,6 +35,10 @@ function OwnershipService.SetOwner(propertyId, identifier)
 		return nil, "INVALID_IDENTIFIER"
 	end
 
+	if property.propertyData.storage_data.rental_managed then
+		return nil, "PROPERTY_MANAGED_BY_RENTALS"
+	end
+
 	local previousOwner = property.propertyData.owner
 
 	if previousOwner == identifier then

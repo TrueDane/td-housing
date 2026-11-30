@@ -133,6 +133,9 @@ function PropertyCapabilities.Normalize(propertyData)
 		),
 		slots = positiveInteger(storage.slots, positiveInteger(shellStash.slots, 20)),
 		maxPlacements = positiveInteger(storage.maxPlacements, 1),
+		rental_managed = storage.rental_managed == true or nil,
+		rental_contract = type(storage.rental_contract) == "string" and storage.rental_contract or nil,
+		rental_closing = storage.rental_closing == true or nil,
 	}
 	propertyData.wardrobe_data = {
 		enabled = wardrobe.enabled ~= false,
@@ -148,6 +151,13 @@ end
 
 function PropertyCapabilities.GetAccessRole(propertyData, identifier)
 	propertyData = PropertyCapabilities.Normalize(propertyData)
+
+	if
+		propertyData.storage_data.rental_managed
+		and (not propertyData.storage_data.rental_contract or propertyData.storage_data.rental_closing)
+	then
+		return PropertyCapabilities.AccessRole.VISITOR
+	end
 
 	if type(identifier) ~= "string" or identifier == "" then
 		return PropertyCapabilities.AccessRole.VISITOR
@@ -237,6 +247,10 @@ end
 function PropertyCapabilities.CanPlaceItem(propertyData, identifier, itemType)
 	propertyData = PropertyCapabilities.Normalize(propertyData)
 
+	if propertyData.storage_data.rental_managed then
+		return false, "FURNITURE_PLACEMENT_DISABLED"
+	end
+
 	if not PropertyCapabilities.CanManageFeatures(propertyData, identifier) then
 		return false, "PROPERTY_MANAGE_FORBIDDEN"
 	end
@@ -264,6 +278,10 @@ end
 
 function PropertyCapabilities.CanModifyFurniture(propertyData, identifier, furniture)
 	propertyData = PropertyCapabilities.Normalize(propertyData)
+
+	if propertyData.storage_data.rental_managed then
+		return false
+	end
 
 	if not PropertyCapabilities.CanManageFeatures(propertyData, identifier) then
 		return false
