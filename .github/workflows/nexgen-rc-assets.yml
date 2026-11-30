@@ -1,0 +1,60 @@
+name: Package NexGenRP RC
+
+on:
+  push:
+    branches:
+      - 'codex/nexgen-rc-assets'
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: e637ea2cef322fd71922bb9c66be8f26f5b14f26
+      TAG: v0.2.0-rc.1
+      RESOURCE: td_housing
+      CHECKSUM_NAME: housing-SHA256SUMS.txt
+    steps:
+      - name: Check out verified merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: e637ea2cef322fd71922bb9c66be8f26f5b14f26
+          persist-credentials: false
+
+      - name: Set up Node for the Housing NUI
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Build Housing NUI
+        working-directory: ui
+        run: |
+          npm ci
+          npm run check
+          npm run build
+
+      - name: Assemble and verify release assets
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          package="$RUNNER_TEMP/nexgen-package"
+          assets="$RUNNER_TEMP/nexgen-assets"
+          mkdir -p "$package" "$assets"
+          git archive --format=tar --prefix="$RESOURCE/" "$TARGET" | tar -x -C "$package"
+          cp html/index.html html/index.css html/index.js "$package/$RESOURCE/html/"
+          (cd "$package" && zip -q -r "$assets/$RESOURCE-$TAG.zip" "$RESOURCE")
+          cd "$assets"
+          for zip in *.zip; do unzip -tq "$zip"; done
+          sha256sum * > "$CHECKSUM_NAME"
+          sha256sum -c "$CHECKSUM_NAME"
+
+      - name: Upload to verified prerelease draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          target="$(gh release view "$TAG" --json targetCommitish,isDraft,isPrerelease --jq 'select(.isDraft and .isPrerelease) | .targetCommitish' --repo "$GITHUB_REPOSITORY")"
+          test "$target" = "$TARGET"
+          gh release upload "$TAG" "$RUNNER_TEMP"/nexgen-assets/* --repo "$GITHUB_REPOSITORY"
