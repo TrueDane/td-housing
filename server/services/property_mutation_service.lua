@@ -93,7 +93,7 @@ function PropertyMutationService.UpdateShell(propertyId, shell)
 		return false, errorCode
 	end
 
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		return false, "PROPERTY_MANAGED_BY_RENTALS"
 	end
 

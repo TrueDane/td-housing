@@ -306,7 +306,7 @@ local function syncCapabilities(property)
 end
 
 local function actorCanManageAccess(property)
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		return false
 	end
 
@@ -409,7 +409,7 @@ Property.new = function(self, propertyData)
 
 	if originalRegisterInventory then
 		inventoryProvider.RegisterInventory = function(stash, label)
-			if propertyData.storage_data.rental_managed then
+			if propertyData.storage_data and propertyData.storage_data.rental_managed then
 				return true
 			end
 
@@ -446,7 +446,8 @@ Property.PlayerEnter = function(self, playerSource)
 	local identifier = getIdentifier(playerSource)
 	local rentalStorage = self.propertyData.storage_data
 	if
-		rentalStorage.rental_managed
+		rentalStorage
+		and rentalStorage.rental_managed
 		and (self.rentalUpdating or not PropertyCapabilities.HasDoorAccess(self.propertyData, identifier))
 	then
 		return false
@@ -560,7 +561,7 @@ function PropertyCapabilityService.ApplySettings(propertyId, settings)
 		return nil, "PROPERTY_NOT_FOUND"
 	end
 
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		return nil, "PROPERTY_MANAGED_BY_RENTALS"
 	end
 
@@ -598,7 +599,7 @@ function PropertyCapabilityService.GrantAccess(propertyId, identifier, role)
 		return nil, "PROPERTY_NOT_FOUND"
 	end
 
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		return nil, "PROPERTY_MANAGED_BY_RENTALS"
 	end
 
@@ -648,7 +649,7 @@ function PropertyCapabilityService.RevokeAccess(propertyId, identifier)
 		return nil, "PROPERTY_NOT_FOUND"
 	end
 
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		return nil, "PROPERTY_MANAGED_BY_RENTALS"
 	end
 
@@ -1036,7 +1037,7 @@ function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitu
 	end
 
 	local rentalStorage = property.propertyData.storage_data
-	if rentalStorage.rental_managed then
+	if rentalStorage and rentalStorage.rental_managed then
 		local ped = GetPlayerPed(playerSource)
 		if
 			property.rentalUpdating

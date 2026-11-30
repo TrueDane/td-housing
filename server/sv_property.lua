@@ -708,7 +708,7 @@ RegisterNetEvent("ps-housing:server:enterProperty", function(property_id, spawn,
 
 	local citizenid = GetCitizenid(src)
 
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		property:PlayerEnter(src)
 		return
 	end
@@ -770,7 +770,7 @@ RegisterNetEvent("ps-housing:server:raidProperty", function(property_id)
 		return
 	end
 
-	if property.propertyData.storage_data.rental_managed then
+	if property.propertyData.storage_data and property.propertyData.storage_data.rental_managed then
 		return
 	end
 
