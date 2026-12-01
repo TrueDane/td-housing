@@ -296,3 +296,39 @@ Until the matching Bridge and Ox provider versions are installed, the
 preflight returns `RESTRICTED_DOOR_PROVISIONING_UNAVAILABLE` before allocating a
 Housing reservation. The Housing regression suite uses a provider double to
 exercise interruption and replay.
+
+## Shared 3D property editor
+
+Open the editor with the client export `StartPropertyZoneEditor()`. It returns
+a validated draft with `points`, `minZ`, `maxZ`, `thickness`, `area` and
+`center`. Realtor and Rentals use this export. The old Realtor editor exports
+remain compatibility wrappers.
+
+- Use **C** to add and remove vertices and **K** to move an existing vertex.
+- The first point sets the floor. A new zone starts 2.8 m high. Scroll to move
+  the ceiling, hold **Shift** and scroll to move the floor, or press **H** to
+  enter both elevations directly.
+- Press **X** and enter an existing Housing property ID plus X, Y and Z offsets
+  to copy its outline. The source property is untouched.
+- Press **Enter** to accept the draft or **Backspace** to exit. The preview
+  draws both outlines and their vertical edges while the editor is open.
+
+Housing stores the floor and ceiling in the existing zone JSON. Polygon points
+use the midpoint Z and thickness is the difference of the two bounds.
+ox_lib supplies the spatial grid and enter/exit callbacks. Its native
+contains operation uses a thickness-dependent GLM tolerance, so explicit
+zones provide Housing's polygon and `minZ <= z < maxZ` containment test.
+Housing rejects actual area overlap at overlapping elevations. A shared wall,
+floor or ceiling is allowed. Existing records without the two bounds keep
+their previous reader and geometry. No database migration or height backfill
+is required. For comparisons with legacy zones only, Housing uses the legacy
+points' elevation range and stored thickness as an envelope.
+
+Use the server export `NormalizePropertyZone(zone)` to validate drafts.
+Housing checks overlap again under its shared registration lock when creating
+the property. Clear separation is also checked against reserved rental drafts.
+
+Run `lua5.4 tests/property_zones.lua` for geometry regressions. On NexGenRP, copy
+the first apartment six times with 2.8 m vertical increments, verify selection
+and access on each floor, create an adjoining room in Rentals, and repeat
+after restarting Housing, Realtor and Rentals.

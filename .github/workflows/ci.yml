@@ -26,6 +26,10 @@ jobs:
             config/shared.lua
             config/client.lua
             shared/property_capabilities.lua
+            shared/property_zones.lua
+            server/services/property_zone_service.lua
+            client/modules/property_zone_editor.lua
+            tests/property_zones.lua
             shared/framework.lua
             server/legacy_registration_guard.lua
             server/legacy_registration_restore.lua
@@ -69,6 +73,10 @@ jobs:
           luac5.4 -p config/shared.lua
           luac5.4 -p config/client.lua
           luac5.4 -p shared/property_capabilities.lua
+          luac5.4 -p shared/property_zones.lua
+          luac5.4 -p server/services/property_zone_service.lua
+          luac5.4 -p client/modules/property_zone_editor.lua
+          luac5.4 -p tests/property_zones.lua
           luac5.4 -p shared/framework.lua
           luac5.4 -p server/server.lua
           luac5.4 -p server/sv_property.lua
@@ -146,6 +154,9 @@ jobs:
 
       - name: Run persistent rental provisioning tests
         run: lua5.4 tests/rental_provisioning.lua
+
+      - name: Run shared property zone tests
+        run: lua5.4 tests/property_zones.lua
 
   nui:
     runs-on: ubuntu-latest

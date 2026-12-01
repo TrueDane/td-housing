@@ -152,7 +152,7 @@ function Property:RegisterMlo()
     if self.owner or self.has_access then
         -- this only for who have access or owning the house
         self.mloData = self.mloData or {}
-        self.mloData.poly = lib.zones.poly({
+        self.mloData.poly = lib.zones.poly(PropertyZones.ApplyRuntime({
             points = convertToVector(zoneData.points),
             thickness = zoneData.thickness + 3,
             debug = Config.DebugMode,
@@ -162,7 +162,7 @@ function Property:RegisterMlo()
             onExit = function()
                 self:LeaveShell()
             end,
-        })
+        }, zoneData))
     end
 
     return {
@@ -218,7 +218,7 @@ function Property:RegisterPropertyEntrance()
             goto skip
         end
         
-        local poly = lib.zones.poly({
+        local poly = lib.zones.poly(PropertyZones.ApplyRuntime({
             points = coords,
             debug = Config.DebugMode,
             onEnter = function()
@@ -230,7 +230,7 @@ function Property:RegisterPropertyEntrance()
                 self:RemoveMenus(true)
                 self.inGarden = false
             end
-        })
+        }, zoneData))
         self.propertyData.garden_data = {
             poly = poly,
             point = lib.points.new({
