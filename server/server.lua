@@ -150,6 +150,28 @@ local function migrateLegacyApartmentStash(identifier, propertyId)
 end
 
 function RegisterProperty(propertyData, preventEnter, source)
+	local zone = propertyData.zone_data
+	if zone ~= nil and (type(zone) ~= "table" or (next(zone) and zone.points == nil)) then
+		return nil, "INVALID_ZONE_DATA"
+	end
+	local zoneService = TDHousing.PropertyZoneService
+	local lock <close> = type(zone) == "table" and zone.points ~= nil and zoneService.BeginRegistration() or nil
+	if type(zone) == "table" and zone.points ~= nil then
+		if not lock then
+			return nil, "HOUSING_BUSY"
+		end
+		local normalized = PropertyZones.Normalize(zone)
+		if not normalized then
+			return nil, "INVALID_ZONE_DATA"
+		end
+		if not zoneService.Available(normalized) then
+			return nil, "ZONE_OVERLAP"
+		end
+		for field, value in pairs(normalized) do
+			zone[field] = value
+		end
+	end
+
 	propertyData.owner = propertyData.owner or nil
 	propertyData.has_access = propertyData.has_access or {}
 	propertyData.extra_imgs = propertyData.extra_imgs or {}

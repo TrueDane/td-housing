@@ -43,10 +43,10 @@ exports("RegisterProperty", function(propertyData, preventEnter, playerSource)
 	end
 
 	local settings = copySettings(propertyData)
-	local propertyId = RegisterProperty(propertyData, preventEnter, playerSource)
+	local propertyId, creationError = RegisterProperty(propertyData, preventEnter, playerSource)
 
 	if not propertyId then
-		return nil, "PROPERTY_CREATE_FAILED"
+		return nil, creationError or "PROPERTY_CREATE_FAILED"
 	end
 
 	if settings then

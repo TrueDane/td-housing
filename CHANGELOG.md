@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-rc.3
+
+- Add a shared 3D zone editor, exact vertical containment and polygon overlap validation.
+
 ## 0.2.0-rc.2
 - Prepare durable rental provisioning and fixed MLO placement capture behind the restricted door provider capability.
 

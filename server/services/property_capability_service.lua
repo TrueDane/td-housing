@@ -743,6 +743,13 @@ local function rentalZone(property)
 		points[index] = vector3(tonumber(point.x), tonumber(point.y), tonumber(point.z))
 	end
 
+	if PropertyZones and PropertyZones.HasBounds(zone) then
+		return {
+			contains = function(_, coords)
+				return PropertyZones.Contains(zone, coords)
+			end,
+		}
+	end
 	return lib.zones.poly({ points = points, thickness = zone.thickness })
 end
 

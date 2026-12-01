@@ -117,12 +117,12 @@ function PropertyRepository.GetRentalDraft(unitKey)
 	return MySQL.single.await("SELECT * FROM properties WHERE rental_unit_key = ?", { unitKey })
 end
 
-function PropertyRepository.GetRentalZones(propertyId)
+function PropertyRepository.GetPropertyZones(propertyId)
 	return MySQL.query.await(
 		[[
         SELECT zone_data, rental_draft, rental_provisioning
         FROM properties
-        WHERE shell = 'mlo' AND property_id <> ?
+        WHERE property_id <> ? AND (zone_data IS NOT NULL OR rental_draft IS NOT NULL)
     ]],
 		{ propertyId }
 	)

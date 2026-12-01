@@ -74,7 +74,7 @@ TDHousing = {
 		GetRentalDraft = function()
 			return persisted
 		end,
-		GetRentalZones = function()
+		GetPropertyZones = function()
 			return {}
 		end,
 		ReserveRentalDraft = function(_, _, draft)
@@ -113,6 +113,8 @@ local function provision()
 	return registered.ProvisionRental("perrera:01", "Room 01", placement, reception)
 end
 
+dofile("shared/property_zones.lua")
+dofile("server/services/property_zone_service.lua")
 dofile("server/services/rental_provisioning_service.lua")
 invoking = "other"
 assert(not provision())

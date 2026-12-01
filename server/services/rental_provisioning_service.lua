@@ -1,10 +1,5 @@
 local repository = TDHousing.PropertyRepository
-local busy = false
-local release = {
-	__close = function()
-		busy = false
-	end,
-}
+local zoneService = TDHousing.PropertyZoneService
 
 local function number(value, lower, upper)
 	return type(value) == "number" and value >= lower and value <= upper
@@ -40,102 +35,6 @@ local function decode(value)
 	return ok and decoded or nil
 end
 
-local function turn(a, b, c)
-	return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-end
-
-local function onSegment(a, b, c)
-	return c.x >= math.min(a.x, b.x)
-		and c.x <= math.max(a.x, b.x)
-		and c.y >= math.min(a.y, b.y)
-		and c.y <= math.max(a.y, b.y)
-end
-
-local function intersects(a, b, c, d)
-	local abc, abd, cda, cdb = turn(a, b, c), turn(a, b, d), turn(c, d, a), turn(c, d, b)
-	return (abc * abd < 0 and cda * cdb < 0)
-		or (abc == 0 and onSegment(a, b, c))
-		or (abd == 0 and onSegment(a, b, d))
-		or (cda == 0 and onSegment(c, d, a))
-		or (cdb == 0 and onSegment(c, d, b))
-end
-
-local function isSimple(points)
-	local count = #points
-	for index = 1, count do
-		local first, second = points[index], points[index % count + 1]
-		if first.x == second.x and first.y == second.y then
-			return false
-		end
-		for other = index + 2, count do
-			if
-				(index ~= 1 or other ~= count)
-				and intersects(first, second, points[other], points[other % count + 1])
-			then
-				return false
-			end
-		end
-	end
-	return true
-end
-
-local function normalizeZone(value)
-	if type(value) ~= "table" or type(value.points) ~= "table" or #value.points < 3 or #value.points > 64 then
-		return nil
-	end
-
-	if not number(value.thickness, 0.1, 200) then
-		return nil
-	end
-
-	local points, vectors = {}, {}
-	local minX, minY, minZ = math.huge, math.huge, math.huge
-	local maxX, maxY, maxZ = -math.huge, -math.huge, -math.huge
-	local area = 0
-
-	for index = 1, #value.points do
-		local coords = point(value.points[index], 12000)
-		if not coords then
-			return nil
-		end
-
-		points[index] = coords
-		vectors[index] = vector(coords)
-		minX, maxX = math.min(minX, coords.x), math.max(maxX, coords.x)
-		minY, maxY = math.min(minY, coords.y), math.max(maxY, coords.y)
-		minZ, maxZ = math.min(minZ, coords.z), math.max(maxZ, coords.z)
-	end
-
-	for index, coords in ipairs(points) do
-		local nextPoint = points[index % #points + 1]
-		area = area + coords.x * nextPoint.y - nextPoint.x * coords.y
-	end
-
-	if math.abs(area) < 1 then
-		return nil
-	end
-
-	return { points = points, thickness = value.thickness },
-		{
-			minX = minX,
-			minY = minY,
-			minZ = minZ - value.thickness / 2,
-			maxX = maxX,
-			maxY = maxY,
-			maxZ = maxZ + value.thickness / 2,
-		},
-		vectors
-end
-
-local function overlaps(a, b)
-	return a.minX < b.maxX
-		and b.minX < a.maxX
-		and a.minY < b.maxY
-		and b.minY < a.maxY
-		and a.minZ < b.maxZ
-		and b.minZ < a.maxZ
-end
-
 local function furniture(placement, object, label, kind, zone)
 	if type(placement) ~= "table" then
 		return nil
@@ -158,19 +57,35 @@ local function furniture(placement, object, label, kind, zone)
 end
 
 local function normalizeDraft(value, reception)
-	local zone, bounds, vectors = normalizeZone(value.zone)
+	local zone, minZ, maxZ = PropertyZones.Normalize(value.zone)
+	if not zone then
+		return nil, "INVALID_ZONE"
+	end
+	local bounds =
+		{ minX = math.huge, maxX = -math.huge, minY = math.huge, maxY = -math.huge, minZ = minZ, maxZ = maxZ }
+	local vectors = {}
+	for index, coords in ipairs(zone.points) do
+		vectors[index] = vector(coords)
+		bounds.minX, bounds.maxX = math.min(bounds.minX, coords.x), math.max(bounds.maxX, coords.x)
+		bounds.minY, bounds.maxY = math.min(bounds.minY, coords.y), math.max(bounds.maxY, coords.y)
+	end
 	if
 		not zone
 		or zone.thickness > 10
 		or bounds.maxX - bounds.minX > 80
 		or bounds.maxY - bounds.minY > 80
 		or bounds.maxZ - bounds.minZ > 12
-		or not isSimple(zone.points)
 	then
 		return nil, "INVALID_ZONE"
 	end
 
-	local poly = lib.zones.poly({ points = vectors, thickness = zone.thickness })
+	local poly = PropertyZones.HasBounds(zone)
+			and {
+				contains = function(_, coords)
+					return PropertyZones.Contains(zone, coords)
+				end,
+			}
+		or lib.zones.poly({ points = vectors, thickness = zone.thickness })
 	if poly:contains(reception) then
 		return nil, "RECEPTION_INSIDE_ZONE"
 	end
@@ -194,10 +109,7 @@ local function normalizeDraft(value, reception)
 			or not integer(door.model, -2147483648, 4294967295)
 			or door.model == 0
 			or not number(door.heading, 0, 360)
-			or coords.x < bounds.minX - 2
-			or coords.x > bounds.maxX + 2
-			or coords.y < bounds.minY - 2
-			or coords.y > bounds.maxY + 2
+			or not PropertyZones.ContainsXY(zone.points, coords, 2)
 			or coords.z < bounds.minZ - 1
 			or coords.z > bounds.maxZ + 1
 		then
@@ -224,20 +136,7 @@ local function normalizeDraft(value, reception)
 			slots = value.slots,
 			maxWeight = value.weight,
 		},
-	},
-		nil,
-		bounds
-end
-
-local function available(bounds)
-	for _, entry in ipairs(repository.GetRentalZones(0)) do
-		local draft = decode(entry.rental_draft)
-		local _, existing = normalizeZone(draft and draft.zone or decode(entry.zone_data))
-		if existing and overlaps(bounds, existing) then
-			return false
-		end
-	end
-	return true
+	}
 end
 
 local function providerAvailable()
@@ -258,12 +157,14 @@ local function provision(unitKey, label, placement, reception)
 		return nil, "INVALID_RENTAL"
 	end
 
-	if busy or not TDHousing.IsPropertyRegistryReady() then
+	if not TDHousing.IsPropertyRegistryReady() then
 		return nil, "HOUSING_BUSY"
 	end
 
-	busy = true
-	local lock <close> = setmetatable({}, release)
+	local lock <close> = zoneService.BeginRegistration()
+	if not lock then
+		return nil, "HOUSING_BUSY"
+	end
 	local row = repository.GetRentalDraft(unitKey)
 	if row and row.rental_provisioning == 0 then
 		return TDHousing.LoadProvisionedRental(row)
@@ -281,12 +182,12 @@ local function provision(unitKey, label, placement, reception)
 	if row then
 		draft = decode(row.rental_draft)
 	else
-		local err, bounds
-		draft, err, bounds = normalizeDraft(placement, reception)
+		local err
+		draft, err = normalizeDraft(placement, reception)
 		if not draft then
 			return nil, err
 		end
-		if not available(bounds) then
+		if not zoneService.Available(draft.zone) then
 			return nil, "ZONE_OVERLAP"
 		end
 
@@ -337,11 +238,11 @@ exports("ValidateRentalPlacement", function(placement, reception)
 	if not providerAvailable() then
 		return nil, "RESTRICTED_DOOR_PROVISIONING_UNAVAILABLE"
 	end
-	local draft, err, bounds = normalizeDraft(placement, reception)
+	local draft, err = normalizeDraft(placement, reception)
 	if not draft then
 		return nil, err
 	end
-	if not available(bounds) then
+	if not zoneService.Available(draft.zone) then
 		return nil, "ZONE_OVERLAP"
 	end
 	return true,
