@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add Housing reservation storage for pending rental properties and keep pending rows out of live registries.
+
 ## 0.2.0-rc.1
 
 - Added a server-only NPC rental boundary for dedicated MLO properties.

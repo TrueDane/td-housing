@@ -12,7 +12,7 @@ function PropertyRepository.WhenReady(callback)
 end
 
 function PropertyRepository.GetAll()
-	return MySQL.query.await("SELECT * FROM properties") or {}
+	return MySQL.query.await("SELECT * FROM properties WHERE rental_provisioning = 0") or {}
 end
 
 -- A location-only snapshot for authorized server-side product integrations.
@@ -25,6 +25,7 @@ function PropertyRepository.GetMapEntries()
                 ELSE 1
             END AS is_owned
         FROM properties
+        WHERE rental_provisioning = 0
         ORDER BY property_id ASC
     ]]) or {}
 end
@@ -66,6 +67,50 @@ function PropertyRepository.Create(data)
 			encode(data.zone_data),
 		}
 	)
+end
+
+-- A stable unit key makes this reservation recoverable when an INSERT response is lost.
+-- Drafts remain outside the live Housing registry until physical provisioning succeeds.
+function PropertyRepository.ReserveRentalDraft(unitKey, label, draft)
+	MySQL.update.await(
+		[[
+        INSERT INTO properties (rental_unit_key, rental_provisioning, rental_draft, street,
+            shell, for_sale, price, has_access, access_data, furnitures)
+        VALUES (?, 1, ?, ?, 'mlo', 0, 0, '[]', '[]', '[]')
+        ON DUPLICATE KEY UPDATE property_id = property_id
+    ]],
+		{ unitKey, draft, label }
+	)
+
+	return MySQL.single.await(
+		[[
+        SELECT property_id, rental_provisioning, rental_draft
+        FROM properties WHERE rental_unit_key = ?
+    ]],
+		{ unitKey }
+	)
+end
+
+-- Claim before any provider write. A claimed draft can only be removed after
+-- reconciliation of every external door, so it cannot use the draft cancellation.
+function PropertyRepository.ClaimRentalDraft(unitKey, propertyId)
+	return MySQL.update.await(
+		[[
+        UPDATE properties SET rental_provisioning = 2
+        WHERE rental_unit_key = ? AND property_id = ? AND rental_provisioning = 1
+    ]],
+		{ unitKey, propertyId }
+	) == 1
+end
+
+function PropertyRepository.CancelUnclaimedRentalDraft(unitKey, propertyId)
+	return MySQL.update.await(
+		[[
+        DELETE FROM properties
+        WHERE rental_unit_key = ? AND property_id = ? AND rental_provisioning = 1
+    ]],
+		{ unitKey, propertyId }
+	) == 1
 end
 
 function PropertyRepository.GetOwnedApartment(identifier)

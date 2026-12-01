@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS `properties` (
     `zone_data` JSON NULL DEFAULT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `rental_unit_key` VARCHAR(100) CHARACTER SET ascii COLLATE ascii_general_ci NULL,
+    `rental_provisioning` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    `rental_draft` JSON NULL,
     PRIMARY KEY (`property_id`),
+    UNIQUE KEY `uq_housing_rental_unit` (`rental_unit_key`),
     UNIQUE KEY `UQ_owner_apartment` (`owner_citizenid`, `apartment`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

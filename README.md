@@ -250,3 +250,26 @@ Before a release:
 - README, CHANGELOG and migrations must match the release;
 - relevant in-game smoke tests and Resmon measurements must be recorded.
 
+
+### Rental property reservation schema
+
+For upgrades, apply `migrations/003_rental_property_reservations.sql` before
+starting Housing. Fresh installations get the same columns from
+`sql/td_housing.sql`. The unique rental unit key gives an interrupted
+reservation a stable property ID. Draft and claimed records are excluded from
+Housing startup and the location registry. A draft can be cancelled before it
+is claimed. Claimed records require reconciliation of external doors before
+they can be removed.
+
+To verify the migration in an isolated MariaDB instance with permission to
+create a disposable schema:
+
+```sh
+python3 tests/sql/rental_property_reservations.py mariadb --socket=/path/to/test.sock
+```
+
+The reservation is the first persistence boundary of provisioning. A rental
+orchestrator must claim it before issuing the first door write. The claim is
+durable across resource restarts. A retry of the same unit key returns the
+stored payload and state, allowing the service to compare intent before
+resuming. Pending rows have no owner and are marked unavailable for sale.
