@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-rc.4
+
+- Buy, place, move and pack serialized furniture through the existing Housing modeler and furniture catalog.
+
 ## 0.2.0-rc.3
 
 - Add a shared 3D zone editor, exact vertical containment and polygon overlap validation.

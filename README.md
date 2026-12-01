@@ -332,3 +332,30 @@ Run `lua5.4 tests/property_zones.lua` for geometry regressions. On NexGenRP, cop
 the first apartment six times with 2.8 m vertical increments, verify selection
 and access on each floor, create an adjoining room in Rentals, and repeat
 after restarting Housing, Realtor and Rentals.
+
+## Furniture items
+
+The Housing catalog and modeler are used for shopping, placement, moving and
+packing. Ordinary furnishings are bought with bank funds and issued as
+non-stackable `td_furniture` items. Use the item from the Ox inventory
+inside a permitted property, select the furnishing in the modeler, add the
+desired placement to the tray and confirm **Place furniture**. A packed
+item can be given to another player or carried in a suitable inventory.
+
+Personal furniture retains its serial across placement and packing. Only its
+current owner can move or pack it. In rentals, placement is also bound to the
+active lease and its tenant. Storage, wardrobes and other existing fixtures
+remain managed by the property. Existing placed furnishings retain their
+legacy records and behavior. Purchasing an ordinary item and installing a
+fixed storage or wardrobe are separate checkouts.
+
+Use `/furniturerecovery` to complete a saved purchase or collect a pending
+return after freeing inventory capacity. A tenant can also retry a pending
+pack from inside their current rental. After the lease ends, the former
+tenant collects personal furnishings from the original reception through
+Rentals' **Hent ejendele** menu.
+
+Apply `migrations/004_furniture_items.sql` before restarting Housing. The
+matching patched Qbox and Ox inventory providers are required. The migration
+creates two item ledger tables. It leaves the existing furniture JSON intact.
+The generated files in `html/` are built from the Housing UI in `ui/`.

@@ -5,6 +5,8 @@ local capabilityCache = {}
 local legacyGiveMenus = Property.GiveMenus
 local legacyLoadFurniture = Property.LoadFurniture
 local legacyModelerOpenMenu = Modeler.OpenMenu
+local legacyModelerCloseMenu = Modeler.CloseMenu
+local checkoutSequence = 0
 
 local function notify(description, notificationType)
 	TD.Notify({
@@ -64,10 +66,11 @@ end
 local function buildCatalog(property, capabilities)
 	applyCapabilities(property, capabilities)
 
+	local actor = "__td_housing_actor__"
 	local propertyData = {
-		owner = "__td_housing_actor__",
+		owner = capabilities.role == PropertyCapabilities.AccessRole.OWNER and actor or nil,
 		has_access = {},
-		access_data = {},
+		access_data = { { identifier = actor, role = capabilities.role } },
 		furniture_mode = property.propertyData.furniture_mode,
 		storage_data = property.propertyData.storage_data,
 		wardrobe_data = property.propertyData.wardrobe_data,
@@ -75,7 +78,7 @@ local function buildCatalog(property, capabilities)
 		furnitures = property.propertyData.furnitures,
 	}
 
-	return PropertyCapabilities.FilterFurnitureCatalog(propertyData, "__td_housing_actor__")
+	return PropertyCapabilities.FilterFurnitureCatalog(propertyData, actor)
 end
 
 local function normalizeOffset(self, property, position)
@@ -233,6 +236,13 @@ Modeler.OpenMenu = function(self, propertyId)
 	Config.AccessCanEditFurniture = originalAccessCanEdit
 end
 
+Modeler.CloseMenu = function(self)
+	self.inventoryPlacement = nil
+	SendNUIMessage({ action = "setFurniturePlacementMode", data = false })
+	self.checkoutRequest = nil
+	return legacyModelerCloseMenu(self)
+end
+
 Modeler.BuyCart = function(self)
 	if not next(self.Cart) then
 		notify("Din kurv er tom.", "error")
@@ -269,8 +279,58 @@ Modeler.BuyCart = function(self)
 		}
 	end
 
-	TriggerServerEvent("td_housing:server:buyFurniture", self.property_id, items, property.inGarden == true)
-	self:ClearCart()
+	if self.checkoutPending then
+		return
+	end
+	self.checkoutPending = true
+	local placement = self.inventoryPlacement
+	local result
+	if placement then
+		if #items == 1 then
+			result = TD.Callback.Await(
+				"td_housing:server:placeFurnitureItem",
+				placement.propertyId,
+				placement.slot,
+				placement.serial,
+				placement.token,
+				items[1].position,
+				items[1].rotation
+			)
+		end
+	else
+		if not self.checkoutRequest then
+			checkoutSequence = checkoutSequence + 1
+			self.checkoutRequest = ("%s-%s-%s"):format(GetGameTimer(), checkoutSequence, math.random(100000, 999999))
+		end
+		result = TD.Callback.Await(
+			"td_housing:server:buyFurnitureItems",
+			self.property_id,
+			items,
+			property.inGarden == true,
+			self.checkoutRequest
+		)
+	end
+	self.checkoutPending = nil
+	if result and result.ok then
+		self.inventoryPlacement, self.checkoutRequest = nil, nil
+		self:ClearCart()
+		if placement then
+			self:CloseMenu()
+		end
+		notify(
+			placement and "Møblet er placeret."
+				or ("Købet er gemt. Udleveret: %d. Brug /furniturerecovery ved afventende udlevering."):format(
+					result.count or 0
+				),
+			"success"
+		)
+	else
+		notify(
+			result and result.reason == "FURNITURE_SPLIT_CART" and "Køb faste installationer separat."
+				or "Handlingen blev afvist eller afventer. Brug /furniturerecovery til genoptagelse.",
+			"error"
+		)
+	end
 end
 
 Modeler.UpdateFurniture = function(self, item)
@@ -318,15 +378,6 @@ Modeler.RemoveOwnedItem = function(self, item)
 		notify("Du må ikke fjerne dette objekt.", "error")
 		return
 	end
-
-	if item.entity then
-		DeleteEntity(item.entity)
-	end
-
-	SendNUIMessage({
-		action = "removeOwnedItem",
-		data = item,
-	})
 
 	TriggerServerEvent("td_housing:server:removeFurniture", self.property_id, item.id)
 end

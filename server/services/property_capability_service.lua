@@ -169,6 +169,10 @@ local function getCatalogItem(object, itemType)
 	return catalog[("%s:%s"):format(object, itemType or "")]
 end
 
+function PropertyCapabilityService.GetCatalogItem(object, itemType)
+	return getCatalogItem(object, itemType)
+end
+
 local function finiteNumber(value)
 	value = tonumber(value)
 
@@ -866,7 +870,7 @@ local function evictRemovedPlayers(property, allowed, exit)
 	return true
 end
 
-function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, guests, exit)
+function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, guests, exit, furnitureAllowed)
 	local property = rentalProperty(propertyId)
 	local stashId = rentalStashId(contractId)
 	if
@@ -926,6 +930,14 @@ function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, gu
 		end
 	end
 
+	if
+		not tenant
+		and TDHousing.FurnitureItemService
+		and TDHousing.FurnitureItemService.CloseRental(property, contractId) ~= true
+	then
+		return nil, "FURNITURE_ARCHIVE_FAILED"
+	end
+
 	if TD.Inventory.InvalidateRestrictedStash(stashId) ~= true then
 		return nil, "RENTAL_STORAGE_INVALIDATION_FAILED"
 	end
@@ -943,6 +955,7 @@ function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, gu
 	data.has_access = identifiers
 	storage = data.storage_data
 	storage.rental_contract = tenant and contractId or nil
+	storage.rental_furniture = tenant and furnitureAllowed == true or nil
 	storage.rental_closing = nil
 
 	if not syncCapabilities(property) then
@@ -1076,7 +1089,7 @@ function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitu
 	})
 end
 
-function PropertyCapabilityService.BuyFurniture(playerSource, propertyId, items, isGarden)
+function PropertyCapabilityService.BuyFurniture(playerSource, propertyId, items, isGarden, request)
 	local property = Property.Get(propertyId)
 
 	if not property then
@@ -1089,6 +1102,27 @@ function PropertyCapabilityService.BuyFurniture(playerSource, propertyId, items,
 
 	if type(items) ~= "table" or #items == 0 or #items > 50 then
 		return nil, "INVALID_FURNITURE_ITEMS"
+	end
+
+	local portable, fixtures = false, false
+	for _, item in ipairs(items) do
+		if type(item) ~= "table" then
+			return nil, "INVALID_FURNITURE_ITEM"
+		end
+		if PropertyCapabilities.IsSystemFurnitureType(item.type) then
+			fixtures = true
+		else
+			portable = true
+		end
+	end
+	if portable then
+		if fixtures then
+			return nil, "FURNITURE_SPLIT_CART"
+		end
+		if TDHousing.FurnitureItemService then
+			return TDHousing.FurnitureItemService.Buy(playerSource, property, items, request)
+		end
+		return nil, "FURNITURE_PROVIDER_UNAVAILABLE"
 	end
 
 	local identifier = getIdentifier(playerSource)
@@ -1195,6 +1229,16 @@ function PropertyCapabilityService.UpdateFurniture(playerSource, propertyId, fur
 		return nil, "FURNITURE_NOT_FOUND"
 	end
 
+	if furniture.furniture_serial and TDHousing.FurnitureItemService then
+		return TDHousing.FurnitureItemService.Change(
+			playerSource,
+			property,
+			furniture.furniture_serial,
+			position,
+			rotation
+		)
+	end
+
 	if not PropertyCapabilities.CanModifyFurniture(property.propertyData, identifier, furniture) then
 		return nil, "FURNITURE_UPDATE_FORBIDDEN"
 	end
@@ -1228,6 +1272,16 @@ function PropertyCapabilityService.RemoveFurniture(playerSource, propertyId, fur
 
 	if not furniture then
 		return nil, "FURNITURE_NOT_FOUND"
+	end
+
+	if furniture.furniture_serial and TDHousing.FurnitureItemService then
+		return TDHousing.FurnitureItemService.Change(playerSource, property, furniture.furniture_serial)
+	end
+	if
+		PropertyCapabilities.IsSystemFurnitureType(furniture.type)
+		and property.propertyData.furniture_mode == "fixed"
+	then
+		return nil, "FURNITURE_REMOVE_FORBIDDEN"
 	end
 
 	if not PropertyCapabilities.CanModifyFurniture(property.propertyData, identifier, furniture) then

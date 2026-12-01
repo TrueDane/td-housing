@@ -260,6 +260,12 @@ function PropertyRepository.UpdateLegacyAccess(propertyId, legacyAccess)
 end
 
 function PropertyRepository.UpdateFurniture(propertyId, furnitures)
+	local legacy = {}
+	for _, furniture in ipairs(furnitures) do
+		if not furniture.furniture_serial then
+			legacy[#legacy + 1] = furniture
+		end
+	end
 	return MySQL.update.await(
 		[[
         UPDATE properties
@@ -268,7 +274,7 @@ function PropertyRepository.UpdateFurniture(propertyId, furnitures)
         WHERE property_id = ?
     ]],
 		{
-			encode(furnitures),
+			encode(legacy),
 			propertyId,
 		}
 	)

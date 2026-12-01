@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ReceiveNUI } from '@utils/ReceiveNUI'
 	import { debugData } from '@utils/debugData'
-	import { FURNITURES, SHOWFURNITURES, browserMode, visibility, CART, IS_MENU_MINIMIZED, OWNEDITEMS, CURRENTFURNITURE } from '@store/stores'
+	import { FURNITURES, SHOWFURNITURES, browserMode, visibility, CART, IS_MENU_MINIMIZED, OWNEDITEMS, CURRENTFURNITURE, FURNITURE_PLACEMENT_MODE } from '@store/stores'
 	import ModelStore from '@store/ModelStore'
 	import ItemList from '@components/ItemList.svelte'
 
@@ -60,6 +60,10 @@
 	})
 
 
+
+	ReceiveNUI('setFurniturePlacementMode', (active: boolean) => {
+		FURNITURE_PLACEMENT_MODE.set(active === true)
+	})
 
 	// Cart Stuff
 	
