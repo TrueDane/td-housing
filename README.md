@@ -2,7 +2,7 @@
 
 TD-Housing is the TrueDane 3.0 housing engine.
 
-It owns the physical and persistent housing layer used by products such as `td_realtor`:
+It owns the physical and persistent housing layer used by products such as `td-realtor`:
 
 - property registration and lookup;
 - shells, MLOs and entry state;
@@ -13,7 +13,7 @@ It owns the physical and persistent housing layer used by products such as `td_r
 - stash and wardrobe capabilities;
 - property-specific feature settings.
 
-Valuation, auctions, sales and Realtor leases belong in `td_realtor`. NPC rental contracts and billing belong in `td_rentals`.
+Valuation, auctions, sales and Realtor leases belong in `td-realtor`. NPC rental contracts and billing belong in `td_rentals`.
 External resources must integrate through the TD-Housing public API instead of reading or writing the Housing database directly.
 
 ## Architecture
@@ -70,21 +70,21 @@ A nonempty or unreadable legacy property stash prevents adoption. Reconcile it u
 The TrueDane integration contract exposes:
 
 ```lua
-exports['td_housing']:RegisterProperty(propertyData, preventEnter, playerSource)
-exports['td_housing']:GetProperty(propertyId)
-exports['td_housing']:GetOwnedProperties(identifier)
-exports['td_housing']:GetPropertyMapEntries()
-exports['td_housing']:GetPropertyOwnerEntries()
+exports['td-housing']:RegisterProperty(propertyData, preventEnter, playerSource)
+exports['td-housing']:GetProperty(propertyId)
+exports['td-housing']:GetOwnedProperties(identifier)
+exports['td-housing']:GetPropertyMapEntries()
+exports['td-housing']:GetPropertyOwnerEntries()
 
-exports['td_housing']:SetOwner(propertyId, identifier)
-exports['td_housing']:UpdateShell(propertyId, shell)
-exports['td_housing']:UpdateGarage(propertyId, garage)
-exports['td_housing']:UpdateImages(propertyId, images)
+exports['td-housing']:SetOwner(propertyId, identifier)
+exports['td-housing']:UpdateShell(propertyId, shell)
+exports['td-housing']:UpdateGarage(propertyId, garage)
+exports['td-housing']:UpdateImages(propertyId, images)
 
-exports['td_housing']:GetPropertyCapabilities(propertyId)
-exports['td_housing']:ApplyPropertySettings(propertyId, settings)
-exports['td_housing']:GrantAccess(propertyId, identifier, role)
-exports['td_housing']:RevokeAccess(propertyId, identifier)
+exports['td-housing']:GetPropertyCapabilities(propertyId)
+exports['td-housing']:ApplyPropertySettings(propertyId, settings)
+exports['td-housing']:GrantAccess(propertyId, identifier, role)
+exports['td-housing']:RevokeAccess(propertyId, identifier)
 ```
 
 ### Access roles
@@ -175,12 +175,12 @@ ensure qbx_garages
 
 ensure td_bridge
 ensure fivem-freecam
-ensure td_housing
+ensure td-housing
 
 # Products using Housing start afterwards
 ensure td-business
 ensure nrp_tablet
-ensure td_realtor
+ensure td-realtor
 ```
 
 Adjust provider names to the server configuration.
