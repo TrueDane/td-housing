@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Document the installed `td-housing` resource name in dependency declarations and export examples.
+
 ## 0.2.0-rc.4
 
 - Buy, place, move and pack serialized furniture through the existing Housing modeler and furniture catalog.
