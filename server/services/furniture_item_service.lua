@@ -225,7 +225,12 @@ function service.Buy(source, property, items, request)
 end
 
 function service.Refresh(property, broadcast)
+	local revision = (property.furnitureProjectionRevision or 0) + 1
+	property.furnitureProjectionRevision = revision
 	local rows = repository.Placements(property.property_id)
+	if property.furnitureProjectionRevision ~= revision then
+		return
+	end
 	local result = {}
 	for _, object in ipairs(property.propertyData.furnitures) do
 		if not object.furniture_serial then

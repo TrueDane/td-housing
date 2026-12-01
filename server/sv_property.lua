@@ -77,9 +77,6 @@ local function setWeatherSync(src, enabled)
 end
 
 function Property:PlayerEnter(src)
-	if TDHousing.FurnitureItemService then
-		TDHousing.FurnitureItemService.Refresh(self)
-	end
 	local _src = tostring(src)
 	local isMlo = self.propertyData.shell == "mlo"
 	local isIpl = self.propertyData.apartment and Config.Apartments[self.propertyData.apartment].interior
