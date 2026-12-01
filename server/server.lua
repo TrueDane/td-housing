@@ -18,6 +18,49 @@ local LegacyApartmentMigrationService = TDHousing.LegacyApartmentMigrationServic
 local LegacyPropertyService = TDHousing.LegacyPropertyService
 
 local dbloaded = false
+local function loadPropertyRow(v)
+	local id = tostring(v.property_id)
+	local has_access = json.decode(v.has_access)
+	local owner = v.owner_citizenid
+	local propertyData = {
+		property_id = tostring(id),
+		owner = owner,
+		street = v.street,
+		region = v.region,
+		description = v.description,
+		has_access = has_access,
+		extra_imgs = json.decode(v.extra_imgs),
+		furnitures = json.decode(v.furnitures),
+		for_sale = v.for_sale,
+		price = v.price,
+		shell = v.shell,
+		apartment = v.apartment,
+		door_data = json.decode(v.door_data),
+		garage_data = json.decode(v.garage_data),
+		zone_data = v.zone_data,
+	}
+	PropertiesTable[id] = Property:new(propertyData)
+	return id, propertyData
+end
+
+function TDHousing.IsPropertyRegistryReady()
+	return dbloaded
+end
+
+function TDHousing.LoadProvisionedRental(row)
+	if not dbloaded or not row or row.rental_provisioning ~= 0 then
+		return nil
+	end
+
+	local id = tostring(row.property_id)
+	if not PropertiesTable[id] then
+		local _, propertyData = loadPropertyRow(row)
+		TriggerClientEvent("ps-housing:client:addProperty", -1, propertyData)
+	end
+
+	return id
+end
+
 LegacyPropertyService.WhenReady(function()
 	local success, result = pcall(LegacyPropertyService.LoadAll)
 	if not success then
@@ -32,27 +75,8 @@ LegacyPropertyService.WhenReady(function()
 		result = { result }
 	end
 	for _, v in pairs(result) do
-		local id = tostring(v.property_id)
-		local has_access = json.decode(v.has_access)
-		local owner = v.owner_citizenid
-		local propertyData = {
-			property_id = tostring(id),
-			owner = owner,
-			street = v.street,
-			region = v.region,
-			description = v.description,
-			has_access = has_access,
-			extra_imgs = json.decode(v.extra_imgs),
-			furnitures = json.decode(v.furnitures),
-			for_sale = v.for_sale,
-			price = v.price,
-			shell = v.shell,
-			apartment = v.apartment,
-			door_data = json.decode(v.door_data),
-			garage_data = json.decode(v.garage_data),
-			zone_data = v.zone_data,
-		}
-		PropertiesTable[id] = Property:new(propertyData)
+		local id, propertyData = loadPropertyRow(v)
+		local owner, has_access = propertyData.owner, propertyData.has_access
 
 		if v.shell == "mlo" and owner then
 			local property = PropertiesTable[id]

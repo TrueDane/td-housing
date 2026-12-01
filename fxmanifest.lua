@@ -3,7 +3,7 @@ game("gta5")
 
 author("TrueDane Development")
 description("TrueDane 3.0 housing engine based on ps-housing")
-version("0.2.0-rc.1")
+version("0.2.0-rc.2")
 repository("https://github.com/TrueDane/td-housing")
 td_repository("TrueDane/td-housing")
 
@@ -35,6 +35,7 @@ client_scripts({
 	"client/integrations/wardrobe.lua",
 	"client/integrations/qbx_properties.lua",
 	"client/modules/property_capabilities.lua",
+	"client/modules/rental_placement.lua",
 	"client/migrate.lua",
 })
 
@@ -49,6 +50,7 @@ server_scripts({
 	"server/legacy_registration_restore.lua",
 	"server/services/ownership_service.lua",
 	"server/services/property_capability_service.lua",
+	"server/services/rental_provisioning_service.lua",
 	"server/services/property_mutation_service.lua",
 	"server/services/legacy_guard_service.lua",
 	"server/services/appearance_service.lua",

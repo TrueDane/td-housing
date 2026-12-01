@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-rc.2
+- Prepare durable rental provisioning and fixed MLO placement capture behind the restricted door provider capability.
 
 - Add Housing reservation storage for pending rental properties and keep pending rows out of live registries.
 
@@ -11,12 +12,14 @@
 - Preserved the existing ownership and ordinary property stash paths. Rental markers use existing capability fields.
 
 ## Unreleased — property owner registry
+- Prepare durable rental provisioning and fixed MLO placement capture behind the restricted door provider capability.
 
 - Added read-only server export `GetPropertyOwnerEntries()` with owned-property identifier, Housing ID and address.
 - The database query excludes unowned properties and avoids access lists or customer/financial details.
 - Only authorized calling products should expose this information to players; no migration needed.
 
 ## Unreleased — property map registry
+- Prepare durable rental provisioning and fixed MLO placement capture behind the restricted door provider capability.
 
 - Added the read-only server export `GetPropertyMapEntries()` for approved product integrations.
 - Returns only property ID, address/region, apartment, map geometry and an owner-present flag; never exposes owner CID or access lists.

@@ -25,7 +25,7 @@ function PropertyRepository.GetMapEntries()
                 ELSE 1
             END AS is_owned
         FROM properties
-        WHERE rental_provisioning = 0
+        WHERE rental_provisioning = 0 AND rental_unit_key IS NULL
         ORDER BY property_id ASC
     ]]) or {}
 end
@@ -110,6 +110,42 @@ function PropertyRepository.CancelUnclaimedRentalDraft(unitKey, propertyId)
         WHERE rental_unit_key = ? AND property_id = ? AND rental_provisioning = 1
     ]],
 		{ unitKey, propertyId }
+	) == 1
+end
+
+function PropertyRepository.GetRentalDraft(unitKey)
+	return MySQL.single.await("SELECT * FROM properties WHERE rental_unit_key = ?", { unitKey })
+end
+
+function PropertyRepository.GetRentalZones(propertyId)
+	return MySQL.query.await(
+		[[
+        SELECT zone_data, rental_draft, rental_provisioning
+        FROM properties
+        WHERE shell = 'mlo' AND property_id <> ?
+    ]],
+		{ propertyId }
+	)
+end
+
+function PropertyRepository.PublishRentalDraft(unitKey, propertyId, draft)
+	return MySQL.update.await(
+		[[
+        UPDATE properties SET rental_provisioning = 0, zone_data = ?, door_data = ?,
+            furnitures = ?, furniture_mode = 'fixed', storage_data = ?, wardrobe_data = ?,
+            extra_imgs = '[]', garage_data = '{}'
+        WHERE rental_unit_key = ? AND property_id = ? AND rental_provisioning = 2
+            AND owner_citizenid IS NULL AND for_sale = 0
+    ]],
+		{
+			encode(draft.zone),
+			encode({ count = #draft.doors }),
+			encode(draft.furnitures),
+			encode(draft.storage),
+			encode({ enabled = true, maxPlacements = 1 }),
+			unitKey,
+			propertyId,
+		}
 	) == 1
 end
 

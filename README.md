@@ -273,3 +273,26 @@ orchestrator must claim it before issuing the first door write. The claim is
 durable across resource restarts. A retry of the same unit key returns the
 stored payload and state, allowing the service to compare intent before
 resuming. Pending rows have no owner and are marked unavailable for sale.
+
+### Runtime provisioning integration
+
+`ProvisionRental` and `ValidateRentalPlacement` are server exports scoped to
+`td_rentals`. The service validates geometry and occupancy risk, claims the
+durable Housing reservation and publishes the furnished, rental-managed MLO
+only after all door operations return success. Claimed reservations retain the
+validated door specifications. A retry uses those specifications and the same
+Housing ID. Provisioned rentals are omitted from the Realtor Housing registry.
+
+The Bridge door provider must advertise `doorlock.ensureRestricted` and expose
+`TD.Door.EnsureRestricted({ name, model, heading, coords })`. Each call must
+atomically persist a locked, restricted door with an empty character list.
+An identical existing restricted door should be returned as success. Conflicting
+names, physical doors or access rules must be refused without mutation. The
+provider must reconcile a persisted insert whose response was interrupted
+before the door entered its in-memory registry. Ordinary door creation lacks
+these guarantees.
+
+Until the matching Bridge and Ox provider versions are installed, the
+preflight returns `RESTRICTED_DOOR_PROVISIONING_UNAVAILABLE` before allocating a
+Housing reservation. The Housing regression suite uses a provider double to
+exercise interruption and replay.
