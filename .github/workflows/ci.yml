@@ -30,6 +30,11 @@ jobs:
             server/services/property_zone_service.lua
             client/modules/property_zone_editor.lua
             tests/property_zones.lua
+            server/repositories/furniture_item_repository.lua
+            server/services/furniture_item_service.lua
+            server/modules/furniture_items.lua
+            client/modules/furniture_items.lua
+            tests/furniture_items.lua
             shared/framework.lua
             server/legacy_registration_guard.lua
             server/legacy_registration_restore.lua
@@ -77,6 +82,11 @@ jobs:
           luac5.4 -p server/services/property_zone_service.lua
           luac5.4 -p client/modules/property_zone_editor.lua
           luac5.4 -p tests/property_zones.lua
+          luac5.4 -p server/repositories/furniture_item_repository.lua
+          luac5.4 -p server/services/furniture_item_service.lua
+          luac5.4 -p server/modules/furniture_items.lua
+          luac5.4 -p client/modules/furniture_items.lua
+          luac5.4 -p tests/furniture_items.lua
           luac5.4 -p shared/framework.lua
           luac5.4 -p server/server.lua
           luac5.4 -p server/sv_property.lua
@@ -157,6 +167,9 @@ jobs:
 
       - name: Run shared property zone tests
         run: lua5.4 tests/property_zones.lua
+
+      - name: Run furniture item custody tests
+        run: lua5.4 tests/furniture_items.lua
 
   nui:
     runs-on: ubuntu-latest

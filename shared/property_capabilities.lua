@@ -136,6 +136,7 @@ function PropertyCapabilities.Normalize(propertyData)
 		rental_managed = storage.rental_managed == true or nil,
 		rental_contract = type(storage.rental_contract) == "string" and storage.rental_contract or nil,
 		rental_closing = storage.rental_closing == true or nil,
+		rental_furniture = storage.rental_furniture == true or nil,
 	}
 	propertyData.wardrobe_data = {
 		enabled = wardrobe.enabled ~= false,
@@ -194,6 +195,20 @@ function PropertyCapabilities.CanManageFeatures(propertyData, identifier)
 	local role = PropertyCapabilities.GetAccessRole(propertyData, identifier)
 
 	return role == PropertyCapabilities.AccessRole.OWNER or role == PropertyCapabilities.AccessRole.RESIDENT
+end
+
+function PropertyCapabilities.CanUsePersonalFurniture(propertyData, identifier)
+	local data = PropertyCapabilities.Normalize(propertyData)
+	local role = PropertyCapabilities.GetAccessRole(data, identifier)
+	local storage = data.storage_data
+	if storage.rental_managed then
+		return storage.rental_furniture == true
+			and storage.rental_contract ~= nil
+			and not storage.rental_closing
+			and role == PropertyCapabilities.AccessRole.RESIDENT
+	end
+	return data.furniture_mode == PropertyCapabilities.FurnitureMode.PLAYER
+		and (role == PropertyCapabilities.AccessRole.OWNER or role == PropertyCapabilities.AccessRole.RESIDENT)
 end
 
 function PropertyCapabilities.CanUseStorage(propertyData, identifier)
@@ -335,12 +350,12 @@ function PropertyCapabilities.FilterFurnitureCatalog(propertyData, identifier)
 
 		for itemIndex = 1, #(category.items or {}) do
 			local item = category.items[itemIndex]
-			local include = propertyData.furniture_mode == PropertyCapabilities.FurnitureMode.PLAYER
+			local include = PropertyCapabilities.CanUsePersonalFurniture(propertyData, identifier)
 
 			if item.type == "storage" then
-				include = propertyData.storage_data.enabled == true
+				include = not propertyData.storage_data.rental_managed and propertyData.storage_data.enabled == true
 			elseif item.type == "clothing" then
-				include = propertyData.wardrobe_data.enabled == true
+				include = not propertyData.storage_data.rental_managed and propertyData.wardrobe_data.enabled == true
 			end
 
 			if include then

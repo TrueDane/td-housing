@@ -43,6 +43,7 @@
 					</div>
 					<button
 						class="bg-[color:var(--color-tertiary)] text-[2rem] py-4 h-full text-center aspect-square"
+						aria-label="Pack or remove furniture"
 						on:click={() => {
 							SendNUI('removeOwnedItem', item)
 						}}

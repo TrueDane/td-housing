@@ -33,6 +33,8 @@ export const CURRENTFURNITURE = writable<IFurniture>(null);
 
 export const IS_MENU_MINIMIZED = writable<boolean>(false);
 
+export const FURNITURE_PLACEMENT_MODE = writable<boolean>(false);
+
 export const IS_CART_OPEN = writable<boolean>(false);
 
 export const IS_OWNEDITEMS_OPEN = writable<boolean>(false);

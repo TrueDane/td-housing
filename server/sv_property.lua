@@ -849,6 +849,9 @@ lib.callback.register("ps-housing:cb:getFurnitures", function(_, property_id)
 	if not property then
 		return
 	end
+	if TDHousing.FurnitureItemService and not property.furnitureProjectionLoaded then
+		TDHousing.FurnitureItemService.Refresh(property)
+	end
 	return property.propertyData.furnitures or {}
 end)
 

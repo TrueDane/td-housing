@@ -3,7 +3,7 @@ game("gta5")
 
 author("TrueDane Development")
 description("TrueDane 3.0 housing engine based on ps-housing")
-version("0.2.0-rc.3")
+version("0.2.0-rc.4")
 repository("https://github.com/TrueDane/td-housing")
 td_repository("TrueDane/td-housing")
 
@@ -36,6 +36,7 @@ client_scripts({
 	"client/integrations/wardrobe.lua",
 	"client/integrations/qbx_properties.lua",
 	"client/modules/property_capabilities.lua",
+	"client/modules/furniture_items.lua",
 	"client/modules/rental_placement.lua",
 	"client/modules/property_zone_editor.lua",
 	"client/migrate.lua",
@@ -45,6 +46,7 @@ server_scripts({
 	"@oxmysql/lib/MySQL.lua",
 	"server/legacy_registration_guard.lua",
 	"server/repositories/property_repository.lua",
+	"server/repositories/furniture_item_repository.lua",
 	"server/repositories/legacy_appearance_repository.lua",
 	"server/repositories/legacy_apartment_repository.lua",
 	"server/services/legacy_property_service.lua",
@@ -52,6 +54,7 @@ server_scripts({
 	"server/legacy_registration_restore.lua",
 	"server/services/ownership_service.lua",
 	"server/services/property_capability_service.lua",
+	"server/services/furniture_item_service.lua",
 	"server/services/property_zone_service.lua",
 	"server/services/rental_provisioning_service.lua",
 	"server/services/property_mutation_service.lua",
@@ -59,6 +62,7 @@ server_scripts({
 	"server/services/appearance_service.lua",
 	"server/services/legacy_apartment_migration_service.lua",
 	"server/modules/property_capabilities.lua",
+	"server/modules/furniture_items.lua",
 	"server/modules/public_api.lua",
 	"server/modules/legacy_compatibility.lua",
 	"server/server.lua",

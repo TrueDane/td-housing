@@ -1,5 +1,5 @@
 <script>
-	import { CART, CURRENTFURNITURE, IS_CART_OPEN } from '@store/stores'
+	import { CART, CURRENTFURNITURE, IS_CART_OPEN, FURNITURE_PLACEMENT_MODE } from '@store/stores'
 	import { SendNUI } from '@utils/SendNUI'
 </script>
 
@@ -8,7 +8,7 @@
 		class="w-[40rem] h-[60rem] bg-[color:var(--color-primary)] absolute right-0 -top-[65rem] flex flex-col gap-[1rem] p-12"
 	>
 		<div class="font-medium">
-			<p>YOUR SHOPPING CART</p>
+			<p>{$FURNITURE_PLACEMENT_MODE ? 'PLACE FURNITURE' : 'YOUR SHOPPING CART'}</p>
 		</div>
 		<div
 			class="flex flex-col gap-2 overflow-scroll h-[73%] scroll-style scroll-style-vertical"
@@ -70,7 +70,7 @@
 						SendNUI('buyCartItems')
 					}}
 				>
-					<p>Purchase</p>
+					<p>{$FURNITURE_PLACEMENT_MODE ? 'Place furniture' : 'Purchase'}</p>
 				</button>
 			</div>
 		</div>
