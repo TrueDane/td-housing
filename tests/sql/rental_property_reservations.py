@@ -96,9 +96,24 @@ try:
     assert run(f"{cancel}; SELECT ROW_COUNT();") == "0"
     assert run(lookup + ";").split("\t")[1] == "2"
 
+    publish = bind(
+        statements("PublishRentalDraft")[0],
+        """'{"points":[{"x":0,"y":0,"z":0}]}'""",
+        """'{"count":2}'""",
+        """'[{"type":"storage"},{"type":"clothing"}]'""",
+        """'{"rental_managed":true}'""",
+        """'{"enabled":true}'""",
+        unit, property_id,
+    )
+    assert run(f"{publish}; SELECT ROW_COUNT();") == "1"
+    assert run(f"{publish}; SELECT ROW_COUNT();") == "0"
+    assert len(run(f"{load};").splitlines()) == 3
+    assert "Room 01" not in run(statements("GetMapEntries")[0] + ";")
+    assert run(f"SELECT for_sale, furniture_mode, owner_citizenid FROM properties WHERE property_id = {property_id};") == "0\tfixed\tNULL"
+
     run("DROP TABLE properties;")
     run(install)
     assert run(f"{reserve};\n{lookup};").split("\t")[1] == "1"
-    print("Housing draft upgrade, clean installation, idempotency, privacy and claim/cancel race passed")
+    print("Housing draft upgrade, clean installation, idempotency, privacy, claim/cancel race and publication passed")
 finally:
     run(f"DROP DATABASE {schema};", False)
