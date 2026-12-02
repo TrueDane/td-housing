@@ -65,9 +65,8 @@
 				</button>
 				<button
 					class="bg-[color:var(--color-accent)] text-[2rem] mt-2 font-medium h-full w-[79%] py-14 gap-4 whitespace-nowrap flex flex-row items-center justify-center px-8 text-center"
-					on:click={()=>{
-						$CURRENTFURNITURE = null
-						SendNUI('buyCartItems')
+					on:click={() => {
+					    SendNUI('buyCartItems')
 					}}
 				>
 					<p>{$FURNITURE_PLACEMENT_MODE ? 'Place furniture' : 'Purchase'}</p>
