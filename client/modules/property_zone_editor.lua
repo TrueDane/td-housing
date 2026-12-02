@@ -9,7 +9,7 @@ local COLORS = {
 
 local DEFAULT_HEIGHT = 2.8
 local MAX_CURSOR_DISTANCE = 100.0
-local POINT_PADDING = 0.35
+local POINT_PADDING = 0.05
 local MIN_POINTS = 3
 
 local state = {
@@ -173,9 +173,9 @@ local function drawGeometry()
 			0.0,
 			0.0,
 			0.0,
-			0.16,
-			0.16,
-			0.16,
+			0.04,
+			0.04,
+			0.04,
 			color.r,
 			color.g,
 			color.b,
@@ -307,9 +307,9 @@ local function runEditor()
 				0.0,
 				0.0,
 				0.0,
-				0.12,
-				0.12,
-				0.12,
+				0.025,
+				0.025,
+				0.025,
 				cursorColor.r,
 				cursorColor.g,
 				cursorColor.b,
