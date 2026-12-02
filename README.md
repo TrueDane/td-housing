@@ -69,6 +69,12 @@ A nonempty or unreadable legacy property stash prevents adoption. Reconcile it u
 
 The TrueDane integration contract exposes:
 
+Rentals can call `ExecuteRentalProvisioning(operation, ...)` for a single
+result with `ok`, `value` and optional `data`, or with `ok = false` and a
+failure `code`. The available operations are `ValidateRentalPlacement`,
+`ProvisionRental`, `ConfigureRental` and `ConfirmRentalVacant`. The
+standalone exports remain available to their authorized caller.
+
 ```lua
 exports['td-housing']:RegisterProperty(propertyData, preventEnter, playerSource)
 exports['td-housing']:GetProperty(propertyId)

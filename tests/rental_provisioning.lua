@@ -120,6 +120,9 @@ invoking = "other"
 assert(not provision())
 invoking = "td_rentals"
 assert(not registered.ValidateRentalPlacement(placement, reception))
+local unavailable =
+	registered.ExecuteRentalProvisioning("ProvisionRental", "perrera:01", "Room 01", placement, reception)
+assert(not unavailable.ok and unavailable.code == "RESTRICTED_DOOR_PROVISIONING_UNAVAILABLE")
 local result, err = provision()
 assert(not result and err == "RESTRICTED_DOOR_PROVISIONING_UNAVAILABLE" and not persisted)
 providerReady = true

@@ -48,6 +48,16 @@ dofile("shared/property_capabilities.lua")
 
 local Capabilities = TDHousing.PropertyCapabilities
 
+local originalDecode = json.decode
+json.decode = function(value)
+	assert(value == '["legacy-guest"]')
+	return { "legacy-guest" }
+end
+local legacy = Capabilities.Normalize({ shell = "mlo", has_access = '["legacy-guest"]' })
+assert(type(legacy.has_access) == "table" and legacy.has_access[1] == "legacy-guest")
+assert(Capabilities.GetAccessRole(legacy, "legacy-guest") == Capabilities.AccessRole.GUEST)
+json.decode = originalDecode
+
 local property = Capabilities.Normalize({
 	owner = "OWNER",
 	shell = "mlo",

@@ -124,6 +124,9 @@ function PropertyCapabilities.Normalize(propertyData)
 	end
 
 	propertyData.furniture_mode = furnitureMode
+	if type(propertyData.has_access) ~= "table" then
+		propertyData.has_access = decodeTable(propertyData.has_access)
+	end
 	propertyData.access_data = normalizeAccessData(propertyData.access_data, propertyData.has_access)
 	propertyData.storage_data = {
 		enabled = storage.enabled ~= false,
@@ -144,7 +147,6 @@ function PropertyCapabilities.Normalize(propertyData)
 		useMode = "inside",
 	}
 
-	propertyData.has_access = propertyData.has_access or {}
 	propertyData.furnitures = propertyData.furnitures or {}
 
 	return propertyData
