@@ -115,6 +115,20 @@ try:
         JSON_EXTRACT(zone_data, '$.points[0].z'), JSON_EXTRACT(zone_data, '$.thickness')
         FROM properties WHERE property_id = {property_id};""") == "10\t12.8\t11.4\t2.8"
 
+    run(f"""UPDATE properties SET storage_data = '{{"rental_managed":true,"rental_contract":"12"}}'
+        WHERE property_id = {property_id};""")
+    assign = statements("UpdateRentalStorage")[0]
+    saved_storage = """'{"rental_managed":true,"rental_contract":"12","rental_storage_furniture":"cabinet"}'"""
+    stale = bind(assign, saved_storage, property_id, "'11'")
+    assert run(f"{stale}; SELECT ROW_COUNT();") == "0"
+    active = bind(assign, saved_storage, property_id, "'12'")
+    assert run(f"{active}; SELECT ROW_COUNT();") == "1"
+    assert run(f"""SELECT JSON_UNQUOTE(JSON_EXTRACT(storage_data, '$.rental_storage_furniture'))
+        FROM properties WHERE property_id = {property_id};""") == "cabinet"
+    run(f"""UPDATE properties SET storage_data = JSON_SET(storage_data, '$.rental_closing', TRUE)
+        WHERE property_id = {property_id};""")
+    assert run(f"{active}; SELECT ROW_COUNT();") == "0"
+
     run("DROP TABLE properties;")
     run(install)
     assert run(f"{reserve};\n{lookup};").split("\t")[1] == "1"
