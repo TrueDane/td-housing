@@ -87,9 +87,9 @@ local function coordinates(source, property, position, rotation)
 	local world = offset
 	local apartment = data.apartment and Config.Apartments[data.apartment]
 	if data.shell == "mlo" and not apartment then
-    if not PropertyZones.ContainsFurniture(zoneData(property), world) then
-        return nil
-    end
+		if not PropertyZones.ContainsFurniture(zoneData(property), world) then
+			return nil
+		end
 	elseif apartment and apartment.interior then
 		local center = apartment.interior
 		if #(world - vector3(center.x, center.y, center.z)) > 20 then
