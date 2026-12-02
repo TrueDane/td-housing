@@ -216,8 +216,10 @@ local function updateHelpText()
 		"[K] Flyt punkt",
 		"[ENTER] Gem",
 		"[BACKSPACE] Annuller",
-		"[SCROLL] Loft · [SHIFT + SCROLL] Gulv",
-		"[H] Indtast Z-koordinater · [X] Kopiér boligzone",
+		"[SCROLL OP/NED] Hæv/sænk loft (10 cm)",
+		"[SHIFT + SCROLL OP/NED] Hæv/sænk gulv (10 cm)",
+		"[H] Indtast præcis gulv- og loftshøjde",
+		"[X] Kopiér eksisterende boligzone",
 		("Punkter: %s/%s"):format(#state.points, MIN_POINTS),
 		("Areal: %.2f m²"):format(polygonArea(state.points)),
 		state.minZ
