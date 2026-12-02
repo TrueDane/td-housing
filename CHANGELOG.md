@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep legacy access data in table form when publishing property snapshots.
+- Add a structured provisioning result for Rentals while retaining the existing exports.
+
 - Document the installed `td-housing` resource name in dependency declarations and export examples.
 
 ## 0.2.0-rc.4

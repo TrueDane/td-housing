@@ -231,8 +231,8 @@ exports("ProvisionRental", function(...)
 	return provision(...)
 end)
 
-exports("ValidateRentalPlacement", function(placement, reception)
-	if GetInvokingResource() ~= "td_rentals" or type(placement) ~= "table" or type(reception) ~= "vector3" then
+local function validateRentalPlacement(placement, reception)
+	if type(placement) ~= "table" or type(reception) ~= "vector3" then
 		return nil, "INVALID_RENTAL"
 	end
 	if not providerAvailable() then
@@ -254,4 +254,37 @@ exports("ValidateRentalPlacement", function(placement, reception)
 			slots = draft.storage.slots,
 			weight = draft.storage.maxWeight,
 		}
+end
+
+exports("ValidateRentalPlacement", function(...)
+	if GetInvokingResource() ~= "td_rentals" then
+		return nil, "INVALID_RENTAL"
+	end
+	return validateRentalPlacement(...)
+end)
+
+-- A single return value preserves failure details across Cfx function references.
+exports("ExecuteRentalProvisioning", function(operation, ...)
+	if GetInvokingResource() ~= "td_rentals" then
+		return { ok = false, code = "FORBIDDEN" }
+	end
+
+	local capability = TDHousing.PropertyCapabilityService
+	local result, detail
+	if operation == "ValidateRentalPlacement" then
+		result, detail = validateRentalPlacement(...)
+	elseif operation == "ProvisionRental" then
+		result, detail = provision(...)
+	elseif operation == "ConfigureRental" then
+		result, detail = capability.ConfigureRental(...)
+	elseif operation == "ConfirmRentalVacant" then
+		result, detail = capability.ConfirmRentalVacant(...)
+	else
+		return { ok = false, code = "INVALID_RENTAL_OPERATION" }
+	end
+
+	if result == nil or result == false then
+		return { ok = false, code = detail or "HOUSING_OPERATION_FAILED" }
+	end
+	return { ok = true, value = result, data = detail }
 end)
