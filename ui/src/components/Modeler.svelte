@@ -260,10 +260,13 @@
 		</div>
 
 		<!-- Add To Cart -->
-		{#if $entity == null}
+		{#if $entity == null && $CURRENTFURNITURE != null}
 		<button
 			class="absolute text-[2rem] hover:brightness-110 top-1/2 -translate-y-1/2 right-[1rem] w-fit gap-[1rem] px-8 py-4  h-fit bg-[color:var(--color-secondary)] flex flex-row items-center justify-between"
 			on:click={() => {
+				if ($CURRENTFURNITURE == null) {
+				    return;
+				}
 				if ($CURRENTFURNITURE.max) {
 					const itemsWithSameType = $CART.filter(item => item.object === $CURRENTFURNITURE.object);
 
