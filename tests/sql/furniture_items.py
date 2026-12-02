@@ -47,7 +47,8 @@ try:
     run(migration)
     run(migration)
     bank_source = bridge / "integrations/qbx_core/td_offline_bank.lua"
-    debit = re.findall(r"\[\[\s*(UPDATE players AS player.*?)\]\]", bank_source.read_text(), re.S)[-1]
+    online_debit = bank_source.read_text().split("function OfflineBank.DebitOnlineOnce(", 1)[1]
+    debit = re.search(r"\[\[\s*(UPDATE players AS player.*?)\]\]", online_debit, re.S)[1]
     run("""
     INSERT INTO td_qbx_bank_debits (transaction_id, citizen_id, amount, expires_at)
     VALUES ('buy','Alice',25,2147483647);
