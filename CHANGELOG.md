@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Let Rentals check archived belongings without opening an inventory or claiming furniture.
 
 - Let eligible personal Furniture Items provide contract storage or wardrobe access in assignable apartments.
 
