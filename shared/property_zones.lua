@@ -127,6 +127,25 @@ function PropertyZones.Contains(zone, point)
 	return point.z >= zone.minZ and point.z < zone.maxZ and PropertyZones.ContainsXY(zone.points, point)
 end
 
+function PropertyZones.ContainsFurniture(zone, point)
+    local tolerance = 0.05
+    local normalized, minZ, maxZ = PropertyZones.Normalize(zone)
+
+    if not normalized then
+        return false
+    end
+
+    if point.z < minZ - tolerance or point.z > maxZ + tolerance then
+        return false
+    end
+
+    return PropertyZones.ContainsXY(
+        normalized.points,
+        point,
+        tolerance
+    )
+end
+
 -- ox_lib supplies the spatial grid and events. Explicit zones override its GLM tolerance
 -- so gameplay uses the same half-open vertical interval as the editor and validation.
 function PropertyZones.ApplyRuntime(options, zone)
