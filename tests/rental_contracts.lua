@@ -9,6 +9,15 @@ local occupants, positions = {}, {}
 local canRelocate = true
 local inside = { x = 1, y = 1, z = 1 }
 local outside = { x = 20, y = 1, z = 1 }
+setmetatable(inside, {
+	__sub = function()
+		return setmetatable({}, {
+			__len = function()
+				return 0
+			end,
+		})
+	end,
+})
 
 local originalType = type
 type = function(value)
@@ -20,7 +29,8 @@ end
 
 Config = {
 	Shells = { mlo = { stash = {} } },
-	Furnitures = {},
+	Furnitures = { { items = { { object = "cabinet", label = "Cabinet", price = 100 } } } },
+	RentalFurnitureModels = { storage = { cabinet = true }, wardrobe = { cabinet = true } },
 }
 TDHousing = {
 	LegacyPropertyService = {},
@@ -220,4 +230,65 @@ local ownerHouse = setup(2, "new-tenant")
 ownerHouse.playersInside["3"] = true
 assert(service.OpenStorage(3, 2, 1))
 assert(not service.ConfigureRental(2, settings))
-print("Housing door verification, lease storage, pickup and owner regression checks passed")
+local apartment = setup(3)
+local fields = apartment.propertyData
+fields.furnitures = {
+	{ id = "first", furniture_serial = "first", object = "cabinet", label = "First cabinet" },
+	{ id = "second", furniture_serial = "second", object = "cabinet", label = "Second cabinet" },
+}
+fields.storage_data.rental_assignable = true
+doorStates.ps_mloproperty3_1 = { characters = {}, locked = true }
+doorStates.ps_mloproperty3_2 = { characters = {}, locked = true }
+assert(service.ConfigureRental(3, settings))
+occupants = {}
+positions[1] = inside
+positions[2] = inside
+assert(service.SyncRental(3, "11", "tenant", { "guest" }, outside, true))
+apartment.playersInside["1"] = true
+apartment.playersInside["2"] = true
+
+local persisted
+TDHousing.PropertyRepository.UpdateRentalStorage = function(id, contract, data)
+	assert(id == 3 and contract == "11")
+	persisted = {
+		storage = data.rental_storage_furniture,
+		wardrobe = data.rental_wardrobe_furniture,
+	}
+	return true
+end
+TDHousing.FurnitureItemService = {
+	LockProperty = function()
+		return setmetatable({}, { __close = function() end })
+	end,
+	GetRentalFixture = function(source, property, owner, id)
+		assert(source == 1 and property == apartment and owner == "tenant")
+		if id == "first" or id == "second" then
+			return { position = inside }, "cabinet"
+		end
+	end,
+	CloseRental = function()
+		return true
+	end,
+}
+
+assert(not service.OpenStorage(1, 3, "first"))
+assert(not service.AssignRentalFixture(2, 3, "storage", "first"))
+assert(not service.AssignRentalFixture(1, 3, "storage", "stale"))
+assert(service.AssignRentalFixture(1, 3, "storage", "first"))
+assert(persisted.storage == "first" and #service.ListRentalFixtures(1, 3, "storage").furniture == 2)
+assert(not service.AssignRentalFixture(1, 3, "wardrobe", "first"))
+assert(service.AssignRentalFixture(1, 3, "wardrobe", "second"))
+assert(persisted.wardrobe == "second" and service.CanOpenWardrobe(1, 3, "second"))
+assert(not service.CanOpenWardrobe(2, 3, "second") and not service.OpenStorage(2, 3, "first"))
+assert(service.OpenStorage(1, 3, "first") and opens[#opens].id == "rental_11")
+assert(service.AssignRentalFixture(1, 3, "wardrobe", nil))
+assert(service.AssignRentalFixture(1, 3, "storage", "second"))
+assert(not service.OpenStorage(1, 3, "first"))
+assert(service.OpenStorage(1, 3, "second") and opens[#opens].id == "rental_11")
+assert(service.PrepareRentalFurnitureChange(apartment, "second", true))
+assert(persisted.storage == nil and not service.OpenStorage(1, 3, "second"))
+assert(service.AssignRentalFixture(1, 3, "storage", "first"))
+assert(service.SyncRental(3, "11", nil, {}, outside))
+assert(service.SyncRental(3, "12", "new-tenant", {}, outside, true))
+assert(not apartment.propertyData.storage_data.rental_storage_furniture)
+print("Housing door, rental fixture assignment, stale target, isolation, pickup and owner tests passed")

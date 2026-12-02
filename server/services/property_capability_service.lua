@@ -789,7 +789,7 @@ function PropertyCapabilityService.ConfigureRental(propertyId, settings)
 	end
 
 	if
-		storageCount ~= 1
+		(not data.storage_data.rental_assignable and storageCount ~= 1)
 		or not data.door_data
 		or not math.tointeger(data.door_data.count)
 		or data.door_data.count < 1
@@ -957,6 +957,10 @@ function PropertyCapabilityService.SyncRental(propertyId, contractId, tenant, gu
 	storage.rental_contract = tenant and contractId or nil
 	storage.rental_furniture = tenant and furnitureAllowed == true or nil
 	storage.rental_closing = nil
+	if not tenant then
+		storage.rental_storage_furniture = nil
+		storage.rental_wardrobe_furniture = nil
+	end
 
 	if not syncCapabilities(property) then
 		storage = data.storage_data
@@ -1033,6 +1037,177 @@ function PropertyCapabilityService.OpenRentalPickup(sourceId, contractId, identi
 	return openRentalStash(sourceId, contractId, identifier, { slots = slots, maxWeight = maxWeight }, true)
 end
 
+local fixtureFields = {
+	storage = "rental_storage_furniture",
+	wardrobe = "rental_wardrobe_furniture",
+}
+
+local function rentalActor(property, source)
+	local data = property.propertyData
+	local storage = data.storage_data
+	local identifier = getIdentifier(source)
+	local ped = GetPlayerPed(source)
+	if
+		not identifier
+		or not storage.rental_managed
+		or not storage.rental_contract
+		or storage.rental_closing
+		or property.rentalUpdating
+		or property.rentalAssignmentUnavailable
+		or not property.playersInside[tostring(source)]
+		or ped == 0
+		or GetPlayerRoutingBucket(source) ~= 0
+		or not rentalZones[property]
+		or not rentalZones[property]:contains(GetEntityCoords(ped))
+		or PropertyCapabilities.GetAccessRole(data, identifier) ~= PropertyCapabilities.AccessRole.RESIDENT
+	then
+		return nil
+	end
+	return identifier
+end
+
+local function allowsFixture(kind, model)
+	local eligible = Config.RentalFurnitureModels and Config.RentalFurnitureModels[kind]
+	return eligible and eligible[model] == true and catalog[("%s:"):format(model)] ~= nil
+end
+
+local function findRentalFixture(property, source, identifier, kind, serial, maxDistance)
+	local position, model = TDHousing.FurnitureItemService.GetRentalFixture(source, property, identifier, serial)
+	if not position or not allowsFixture(kind, model) then
+		return nil
+	end
+	local point = position.position
+	local distance = #(GetEntityCoords(GetPlayerPed(source)) - vector3(point.x, point.y, point.z))
+	return distance <= maxDistance
+end
+
+function PropertyCapabilityService.ListRentalFixtures(source, propertyId, kind)
+	local property = rentalProperty(propertyId)
+	local field = type(kind) == "string" and fixtureFields[kind]
+	if not property or not field or not rentalActor(property, source) then
+		return nil
+	end
+	local storage = property.propertyData.storage_data
+	if not storage.rental_assignable or not storage.rental_furniture then
+		return nil
+	end
+	local result = { current = storage[field], furniture = {} }
+	local otherField = kind == "storage" and fixtureFields.wardrobe or fixtureFields.storage
+	for _, furniture in ipairs(property.propertyData.furnitures) do
+		if
+			furniture.furniture_serial
+			and furniture.id ~= storage[otherField]
+			and allowsFixture(kind, furniture.object)
+		then
+			result.furniture[#result.furniture + 1] = { id = furniture.id, label = furniture.label }
+		end
+	end
+	return result
+end
+
+local function saveFixtureAssignments(property)
+	local storage = property.propertyData.storage_data
+	local ok, saved =
+		pcall(PropertyRepository.UpdateRentalStorage, property.property_id, storage.rental_contract, storage)
+	if not ok or saved ~= true then
+		property.rentalAssignmentUnavailable = true
+		return false
+	end
+	for playerSource in pairs(property.playersInside) do
+		TriggerClientEvent("td_housing:client:updateCapabilities", tonumber(playerSource), property.property_id, {
+			storage_data = storage,
+		})
+	end
+	return true
+end
+
+function PropertyCapabilityService.AssignRentalFixture(source, propertyId, kind, serial)
+	local property = rentalProperty(propertyId)
+	local field = type(kind) == "string" and fixtureFields[kind]
+	local identifier = property and rentalActor(property, source)
+	if not field or not identifier or (serial ~= nil and type(serial) ~= "string") then
+		return false
+	end
+	local lock <close> = TDHousing.FurnitureItemService.LockProperty(property)
+	local update <close> = lock and beginRentalUpdate(property) or nil
+	local storage = property.propertyData.storage_data
+	if not update or not storage.rental_assignable or not storage.rental_furniture then
+		return false
+	end
+	local otherField = kind == "storage" and fixtureFields.wardrobe or fixtureFields.storage
+	if
+		serial
+		and (serial == storage[otherField] or not findRentalFixture(property, source, identifier, kind, serial, 12))
+	then
+		return false
+	end
+	if storage[field] == serial then
+		return true
+	end
+	if kind == "storage" and TD.Inventory.InvalidateRestrictedStash(rentalStashId(storage.rental_contract)) ~= true then
+		return false
+	end
+	if getIdentifier(source) ~= identifier then
+		return false
+	end
+	storage[field] = serial
+	return saveFixtureAssignments(property)
+end
+
+-- Furniture Items calls this while holding the same property lock as apartment interactions.
+function PropertyCapabilityService.PrepareRentalFurnitureChange(property, serial, packing)
+	local storage = property.propertyData.storage_data
+	if not storage.rental_assignable then
+		return true
+	end
+	local isStorage = storage.rental_storage_furniture == serial
+	local isWardrobe = storage.rental_wardrobe_furniture == serial
+	if not isStorage and not isWardrobe then
+		return true
+	end
+	local update <close> = beginRentalUpdate(property)
+	if not update or property.rentalAssignmentUnavailable then
+		return false
+	end
+	if isStorage and TD.Inventory.InvalidateRestrictedStash(rentalStashId(storage.rental_contract)) ~= true then
+		return false
+	end
+	if not packing then
+		return true
+	end
+	if isStorage then
+		storage.rental_storage_furniture = nil
+	end
+	if isWardrobe then
+		storage.rental_wardrobe_furniture = nil
+	end
+	return saveFixtureAssignments(property)
+end
+
+function PropertyCapabilityService.CanOpenWardrobe(source, propertyId, furnitureId)
+	local property = Property.Get(propertyId)
+	if not property or not property.playersInside[tostring(source)] then
+		return false
+	end
+	local storage = property.propertyData.storage_data
+	if not storage.rental_managed then
+		return PropertyCapabilities.CanUseWardrobe(property.propertyData, true)
+	end
+	local identifier = rentalActor(property, source)
+	if not identifier then
+		return false
+	end
+	if not storage.rental_assignable then
+		local furniture = findFurniture(property, furnitureId)
+		return furniture ~= nil and furniture.type == "clothing"
+	end
+	local lock <close> = TDHousing.FurnitureItemService.LockProperty(property)
+	return lock ~= nil
+		and storage.rental_wardrobe_furniture == furnitureId
+		and findRentalFixture(property, source, identifier, "wardrobe", furnitureId, 3) == true
+		and rentalActor(property, source) == identifier
+end
+
 function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitureId)
 	local property = Property.Get(propertyId)
 
@@ -1050,13 +1225,31 @@ function PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitu
 		return nil, "STORAGE_ACCESS_DENIED"
 	end
 
+	local rentalStorage = property.propertyData.storage_data
+	if rentalStorage.rental_assignable then
+		local owner = rentalActor(property, playerSource)
+		local lock <close> = owner and TDHousing.FurnitureItemService.LockProperty(property) or nil
+		if
+			not lock
+			or rentalStorage.rental_storage_furniture ~= furnitureId
+			or not findRentalFixture(property, playerSource, owner, "storage", furnitureId, 3)
+			or rentalActor(property, playerSource) ~= owner
+		then
+			return nil, "STORAGE_ACCESS_DENIED"
+		end
+		local update <close> = beginRentalUpdate(property)
+		if not update then
+			return nil, "STORAGE_ACCESS_DENIED"
+		end
+		return openRentalStash(playerSource, rentalStorage.rental_contract, owner, rentalStorage, false)
+	end
+
 	local furniture = findFurniture(property, furnitureId)
 
 	if not furniture or furniture.type ~= "storage" then
 		return nil, "STORAGE_NOT_FOUND"
 	end
 
-	local rentalStorage = property.propertyData.storage_data
 	if rentalStorage and rentalStorage.rental_managed then
 		local ped = GetPlayerPed(playerSource)
 		if

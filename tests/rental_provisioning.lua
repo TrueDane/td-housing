@@ -143,4 +143,10 @@ dofile("server/services/rental_provisioning_service.lua")
 interrupted = false
 assert(provision() == "17" and calls == 4 and published == 1)
 assert(provision() == "17" and calls == 4 and published == 1)
+placement.fixedFixtures = false
+placement.storage = nil
+placement.wardrobe = nil
+valid, normalized = registered.ValidateRentalPlacement(placement, reception)
+assert(valid and normalized.fixedFixtures == false and normalized.slots == 12)
+assert(normalized.storage == nil and normalized.wardrobe == nil)
 print("Housing provisioning authorization, provider gate, partial failure, restart and replay passed")

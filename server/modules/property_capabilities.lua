@@ -37,6 +37,10 @@ TD.Callback.Register("td_housing:server:getPropertyCapabilities", function(sourc
 	return PropertyCapabilityService.GetCapabilities(propertyId, source)
 end)
 
+TD.Callback.Register("td_housing:server:listRentalFixtures", PropertyCapabilityService.ListRentalFixtures)
+TD.Callback.Register("td_housing:server:assignRentalFixture", PropertyCapabilityService.AssignRentalFixture)
+TD.Callback.Register("td_housing:server:canOpenRentalWardrobe", PropertyCapabilityService.CanOpenWardrobe)
+
 RegisterNetEvent("td_housing:server:openStorage", function(propertyId, furnitureId)
 	local playerSource = source
 	local success, errorCode = PropertyCapabilityService.OpenStorage(playerSource, propertyId, furnitureId)

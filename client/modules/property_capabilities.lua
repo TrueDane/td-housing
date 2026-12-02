@@ -3,10 +3,15 @@ TDHousing = TDHousing or {}
 local PropertyCapabilities = TDHousing.PropertyCapabilities
 local capabilityCache = {}
 local legacyGiveMenus = Property.GiveMenus
+local legacyRemoveMenus = Property.RemoveMenus
 local legacyLoadFurniture = Property.LoadFurniture
 local legacyModelerOpenMenu = Modeler.OpenMenu
 local legacyModelerCloseMenu = Modeler.CloseMenu
 local checkoutSequence = 0
+local refreshAssignedTargets
+local refreshAssignedTarget
+local rentalRadialId = "td_housing_rental_fixtures"
+local text = TD.Locale.Get
 
 local function notify(description, notificationType)
 	TD.Notify({
@@ -98,6 +103,9 @@ local function normalizeOffset(self, property, position)
 end
 
 RegisterNetEvent("td_housing:client:updateCapabilities", function(propertyId, data)
+	if source ~= 65535 then
+		return
+	end
 	propertyId = tostring(propertyId)
 
 	local property = Property.Get(propertyId)
@@ -130,6 +138,9 @@ RegisterNetEvent("td_housing:client:updateCapabilities", function(propertyId, da
 				property:RefreshRentalMlo()
 			end
 			property.propertyData.wardrobe_data = data.wardrobe_data or property.propertyData.wardrobe_data
+			if data.storage_data then
+				refreshAssignedTargets(property, previousStorage, data.storage_data)
+			end
 		end
 	end
 
@@ -140,6 +151,10 @@ Property.LoadFurniture = function(self, furniture)
 	TDHousing.CurrentFurnitureId = furniture and furniture.id or nil
 	local result = legacyLoadFurniture(self, furniture)
 	TDHousing.CurrentFurnitureId = nil
+	local storage = self.propertyData.storage_data
+	if self.inProperty and storage and storage.rental_assignable then
+		refreshAssignedTarget(self, self.furnitureObjs[#self.furnitureObjs], {}, storage)
+	end
 
 	return result
 end
@@ -150,7 +165,7 @@ Config.FurnitureTypes.storage = function(entity, propertyId, _, legacyId)
 	TD.Target.AddLocalEntity(entity, {
 		{
 			name = ("td_housing_storage_%s_%s"):format(propertyId, tostring(furnitureId)),
-			label = "Stash",
+			label = text("rental_fixture_storage"),
 			icon = "fas fa-box-open",
 			on_select = function()
 				TriggerServerEvent("td_housing:server:openStorage", propertyId, furnitureId)
@@ -166,11 +181,12 @@ Config.FurnitureTypes.storage = function(entity, propertyId, _, legacyId)
 	end
 end
 
-Config.FurnitureTypes.clothing = function(entity, propertyId)
+Config.FurnitureTypes.clothing = function(entity, propertyId, _, legacyId)
+	local furnitureId = TDHousing.CurrentFurnitureId or legacyId
 	TD.Target.AddLocalEntity(entity, {
 		{
 			name = ("td_housing_wardrobe_%s"):format(propertyId),
-			label = "Garderobe",
+			label = text("rental_fixture_wardrobe"),
 			icon = "fas fa-shirt",
 			can_interact = function()
 				local property = Property.Get(propertyId)
@@ -181,6 +197,16 @@ Config.FurnitureTypes.clothing = function(entity, propertyId)
 
 				if not property or property.inProperty ~= true then
 					return
+				end
+
+				local storage = property.propertyData.storage_data
+				if
+					storage
+					and storage.rental_managed
+					and TD.Callback.Await("td_housing:server:canOpenRentalWardrobe", propertyId, furnitureId)
+						~= true
+				then
+					return notify(text("rental_fixture_denied"), "error")
 				end
 
 				local success, errorCode = TDHousing.Wardrobe.Open()
@@ -199,17 +225,133 @@ Config.FurnitureTypes.clothing = function(entity, propertyId)
 	end
 end
 
+refreshAssignedTarget = function(property, furniture, previous, storage)
+	if furniture then
+		local id, entity = furniture.id, furniture.entity
+		if id == previous.rental_storage_furniture and id ~= storage.rental_storage_furniture then
+			TD.Target.RemoveLocalEntity(entity, { ("td_housing_storage_%s_%s"):format(property.property_id, id) })
+			property.storageTarget[entity] = nil
+		end
+		if id == previous.rental_wardrobe_furniture and id ~= storage.rental_wardrobe_furniture then
+			TD.Target.RemoveLocalEntity(entity, { ("td_housing_wardrobe_%s"):format(property.property_id) })
+			property.clothingTarget = nil
+		end
+		if
+			not storage.rental_closing
+			and id == storage.rental_storage_furniture
+			and not property.storageTarget[entity]
+		then
+			Config.FurnitureTypes.storage(entity, property.property_id, nil, id)
+		end
+		if
+			not storage.rental_closing
+			and id == storage.rental_wardrobe_furniture
+			and property.clothingTarget ~= entity
+		then
+			Config.FurnitureTypes.clothing(entity, property.property_id, nil, id)
+		end
+	end
+end
+
+refreshAssignedTargets = function(property, previous, storage)
+	if not property.inProperty or not storage.rental_assignable then
+		return
+	end
+	for _, furniture in ipairs(property.furnitureObjs) do
+		refreshAssignedTarget(property, furniture, previous or {}, storage)
+	end
+end
+
+local function chooseFixture(propertyId, kind)
+	local data = TD.Callback.Await("td_housing:server:listRentalFixtures", propertyId, kind)
+	if type(data) ~= "table" then
+		return notify(text("rental_fixture_denied"), "error")
+	end
+	local function save(id)
+		local ok = TD.Callback.Await("td_housing:server:assignRentalFixture", propertyId, kind, id)
+		notify(text(ok and "rental_fixture_saved" or "rental_fixture_denied"), ok and "success" or "error")
+	end
+	local options = {}
+	if data.current then
+		options[#options + 1] = {
+			title = text("rental_fixture_remove"),
+			action = function()
+				save(nil)
+			end,
+		}
+	end
+	for _, furniture in ipairs(data.furniture) do
+		options[#options + 1] = {
+			title = furniture.label,
+			disabled = furniture.id == data.current,
+			action = function()
+				save(furniture.id)
+			end,
+		}
+	end
+	if #options == 0 then
+		return notify(text("rental_fixture_empty"))
+	end
+	TD.Menu.Open({
+		id = "td_housing_rental_fixture_options",
+		parent = "td_housing_rental_fixture_types",
+		title = text("rental_fixture_" .. kind),
+		options = options,
+	})
+end
+
+local function openFixtureMenu(propertyId)
+	local options = {}
+	for _, kind in ipairs({ "storage", "wardrobe" }) do
+		options[#options + 1] = {
+			title = text("rental_fixture_" .. kind),
+			action = function()
+				chooseFixture(propertyId, kind)
+			end,
+		}
+	end
+	TD.Menu.Open({ id = "td_housing_rental_fixture_types", title = text("rental_fixture_menu"), options = options })
+end
+
 Property.GiveMenus = function(self, garden)
 	local capabilities = getCapabilities(self.property_id, true)
 	local originalAccessCanEdit = Config.AccessCanEditFurniture
+	local previousStorage = self.propertyData.storage_data
+	applyCapabilities(self, capabilities)
 
 	Config.AccessCanEditFurniture = isManager(capabilities)
 	legacyGiveMenus(self, garden)
 	Config.AccessCanEditFurniture = originalAccessCanEdit
+	local storage = capabilities and capabilities.storage
+	if storage then
+		refreshAssignedTargets(self, previousStorage, storage)
+	end
+	if
+		self.inProperty
+		and not garden
+		and storage
+		and storage.rental_assignable
+		and storage.rental_furniture
+		and capabilities.role == PropertyCapabilities.AccessRole.RESIDENT
+	then
+		TD.Radial.Add({
+			id = rentalRadialId,
+			label = text("rental_fixture_menu"),
+			icon = "box",
+			action = function()
+				openFixtureMenu(self.property_id)
+			end,
+		})
+	end
 
 	if self.owner and capabilities then
 		capabilityCache[tostring(self.property_id)] = capabilities
 	end
+end
+
+Property.RemoveMenus = function(self, force)
+	TD.Radial.Remove(rentalRadialId)
+	return legacyRemoveMenus(self, force)
 end
 
 Modeler.OpenMenu = function(self, propertyId)

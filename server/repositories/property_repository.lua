@@ -117,6 +117,18 @@ function PropertyRepository.GetRentalDraft(unitKey)
 	return MySQL.single.await("SELECT * FROM properties WHERE rental_unit_key = ?", { unitKey })
 end
 
+function PropertyRepository.UpdateRentalStorage(propertyId, contractId, storage)
+	return MySQL.update.await(
+		[[
+        UPDATE properties SET storage_data = ?
+        WHERE property_id = ?
+            AND JSON_UNQUOTE(JSON_EXTRACT(storage_data, '$.rental_contract')) = ?
+            AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(storage_data, '$.rental_closing')), 'false') = 'false'
+    ]],
+		{ encode(storage), propertyId, contractId }
+	) == 1
+end
+
 function PropertyRepository.GetPropertyZones(propertyId)
 	return MySQL.query.await(
 		[[

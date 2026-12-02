@@ -112,6 +112,28 @@ local function coordinates(source, property, position, rotation)
 	}
 end
 
+function service.LockProperty(property)
+	return acquire("property:" .. property.property_id)
+end
+
+function service.GetRentalFixture(source, property, owner, serial)
+	if not uuid(serial) then
+		return nil
+	end
+	local row = repository.Get(serial)
+	if
+		not row
+		or row.state ~= "placed"
+		or row.holder ~= owner
+		or tostring(row.property_id) ~= property.property_id
+		or row.contract_id ~= property.propertyData.storage_data.rental_contract
+	then
+		return nil
+	end
+	local placement = json.decode(row.placement)
+	return coordinates(source, property, placement.position, placement.rotation) and placement, row.model
+end
+
 local function metadata(row)
 	return { serial = row.serial, token = row.token, label = row.label, model = row.model }
 end
@@ -378,11 +400,23 @@ function service.Change(source, property, serial, position, rotation)
 		if not placement then
 			return false, "INVALID_FURNITURE_POSITION"
 		end
+		if
+			property.propertyData.storage_data.rental_assignable
+			and not TDHousing.PropertyCapabilityService.PrepareRentalFurnitureChange(property, serial, false)
+		then
+			return false, "RENTAL_UPDATE_BUSY"
+		end
 		repository.SetPlaced(row, placement)
 	else
 		local previous = json.decode(row.placement)
 		if not coordinates(source, property, previous.position, previous.rotation) then
 			return false, "INVALID_FURNITURE_POSITION"
+		end
+		if
+			property.propertyData.storage_data.rental_assignable
+			and not TDHousing.PropertyCapabilityService.PrepareRentalFurnitureChange(property, serial, true)
+		then
+			return false, "RENTAL_UPDATE_BUSY"
 		end
 		if not repository.BeginReturn(row, "placed") then
 			return false, "FURNITURE_BUSY"
