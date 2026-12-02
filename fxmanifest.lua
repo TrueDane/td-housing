@@ -21,6 +21,7 @@ shared_scripts({
 	"@ox_lib/init.lua",
 	"shared/config.lua",
 	"config/shared.lua",
+	"locales/rental_furniture.lua",
 	"shared/framework.lua",
 	"shared/property_capabilities.lua",
 	"shared/property_zones.lua",

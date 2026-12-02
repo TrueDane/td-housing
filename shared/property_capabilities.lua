@@ -140,6 +140,13 @@ function PropertyCapabilities.Normalize(propertyData)
 		rental_contract = type(storage.rental_contract) == "string" and storage.rental_contract or nil,
 		rental_closing = storage.rental_closing == true or nil,
 		rental_furniture = storage.rental_furniture == true or nil,
+		rental_assignable = storage.rental_assignable == true or nil,
+		rental_storage_furniture = type(storage.rental_storage_furniture) == "string"
+				and storage.rental_storage_furniture
+			or nil,
+		rental_wardrobe_furniture = type(storage.rental_wardrobe_furniture) == "string"
+				and storage.rental_wardrobe_furniture
+			or nil,
 	}
 	propertyData.wardrobe_data = {
 		enabled = wardrobe.enabled ~= false,

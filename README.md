@@ -75,6 +75,14 @@ failure `code`. The available operations are `ValidateRentalPlacement`,
 `ProvisionRental`, `ConfigureRental` and `ConfirmRentalVacant`. The
 standalone exports remain available to their authorized caller.
 
+New assignable rental apartments may be provisioned without fixed fixtures
+by the Rentals service. Their active resident assigns a placed personal
+Furniture Item using the housing radial menu. `Config.RentalFurnitureModels`
+limits eligible ordinary catalog models per function. Storage follows the
+contract independent of the selected object. Packing or reassigning it
+revokes the previous target and active restricted storage session. Fixed
+fixtures in existing rentals are retained.
+
 ```lua
 exports['td-housing']:RegisterProperty(propertyData, preventEnter, playerSource)
 exports['td-housing']:GetProperty(propertyId)

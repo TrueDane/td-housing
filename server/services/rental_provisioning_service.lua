@@ -90,10 +90,17 @@ local function normalizeDraft(value, reception)
 		return nil, "RECEPTION_INSIDE_ZONE"
 	end
 
-	local storage = furniture(value.storage, "v_res_tre_storagebox", "Lager", "storage", poly)
-	local wardrobe = furniture(value.wardrobe, "v_res_tre_wardrobe", "Garderobe", "clothing", poly)
-	if not storage or not wardrobe or not integer(value.slots, 1, 1000) or not integer(value.weight, 1, 10000000) then
+	if not integer(value.slots, 1, 1000) or not integer(value.weight, 1, 10000000) then
 		return nil, "INVALID_FURNITURE_OR_STORAGE"
+	end
+	local fixtures = {}
+	if value.fixedFixtures ~= false then
+		local storage = furniture(value.storage, "v_res_tre_storagebox", "Lager", "storage", poly)
+		local wardrobe = furniture(value.wardrobe, "v_res_tre_wardrobe", "Garderobe", "clothing", poly)
+		if not storage or not wardrobe then
+			return nil, "INVALID_FURNITURE_OR_STORAGE"
+		end
+		fixtures = { storage, wardrobe }
 	end
 
 	if type(value.doors) ~= "table" or #value.doors < 1 or #value.doors > 16 then
@@ -128,10 +135,11 @@ local function normalizeDraft(value, reception)
 	return {
 		zone = zone,
 		doors = doors,
-		furnitures = { storage, wardrobe },
+		furnitures = fixtures,
 		storage = {
 			enabled = true,
 			rental_managed = true,
+			rental_assignable = value.fixedFixtures == false or nil,
 			maxPlacements = 1,
 			slots = value.slots,
 			maxWeight = value.weight,
@@ -245,15 +253,19 @@ local function validateRentalPlacement(placement, reception)
 	if not zoneService.Available(draft.zone) then
 		return nil, "ZONE_OVERLAP"
 	end
-	return true,
-		{
-			zone = draft.zone,
-			doors = draft.doors,
-			storage = { position = draft.furnitures[1].position, rotation = draft.furnitures[1].rotation },
-			wardrobe = { position = draft.furnitures[2].position, rotation = draft.furnitures[2].rotation },
-			slots = draft.storage.slots,
-			weight = draft.storage.maxWeight,
-		}
+	local clean = {
+		zone = draft.zone,
+		doors = draft.doors,
+		slots = draft.storage.slots,
+		weight = draft.storage.maxWeight,
+	}
+	if draft.storage.rental_assignable then
+		clean.fixedFixtures = false
+	else
+		clean.storage = { position = draft.furnitures[1].position, rotation = draft.furnitures[1].rotation }
+		clean.wardrobe = { position = draft.furnitures[2].position, rotation = draft.furnitures[2].rotation }
+	end
+	return true, clean
 end
 
 exports("ValidateRentalPlacement", function(...)

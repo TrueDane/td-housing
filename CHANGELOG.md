@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Let eligible personal Furniture Items provide contract storage or wardrobe access in assignable apartments.
+
 - Keep legacy access data in table form when publishing property snapshots.
 - Add a structured provisioning result for Rentals while retaining the existing exports.
 
