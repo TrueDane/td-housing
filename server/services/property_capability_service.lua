@@ -1037,6 +1037,21 @@ function PropertyCapabilityService.OpenRentalPickup(sourceId, contractId, identi
 	return openRentalStash(sourceId, contractId, identifier, { slots = slots, maxWeight = maxWeight }, true)
 end
 
+function PropertyCapabilityService.GetRentalPickupState(sourceId, contractId, identifier, slots, maxWeight)
+	if type(identifier) ~= "string" or getIdentifier(sourceId) ~= identifier or not rentalStashId(contractId) then
+		return nil
+	end
+	local empty = PropertyCapabilityService.ValidateNewRentalStash(contractId, slots, maxWeight)
+	if empty == false then
+		return { available = true }
+	end
+	local archived = TDHousing.FurnitureItemRepository.HasArchivedItems(contractId, identifier)
+	if archived or empty == true then
+		return { available = archived }
+	end
+	return nil
+end
+
 local fixtureFields = {
 	storage = "rental_storage_furniture",
 	wardrobe = "rental_wardrobe_furniture",

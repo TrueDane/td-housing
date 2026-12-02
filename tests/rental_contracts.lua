@@ -225,6 +225,25 @@ assert(opens[2].id == "rental_12")
 assert(not service.OpenRentalPickup(2, "11", "tenant", 10, 20000))
 assert(service.OpenRentalPickup(1, "11", "tenant", 10, 20000))
 assert(opens[3].id == "rental_11" and opens[3].data.withdraw_only)
+local stashEmpty, hasFurniture = true, false
+TD.Inventory.IsRestrictedStashEmpty = function(id)
+	assert(id == "rental_11")
+	return stashEmpty
+end
+TDHousing.FurnitureItemRepository = {
+	HasArchivedItems = function(id, holder)
+		assert(id == "11" and holder == "tenant")
+		return hasFurniture
+	end,
+}
+assert(service.GetRentalPickupState(2, "11", "tenant", 10, 20000) == nil)
+assert(service.GetRentalPickupState(1, "11", "tenant", 10, 20000).available == false)
+hasFurniture = true
+assert(service.GetRentalPickupState(1, "11", "tenant", 10, 20000).available == true)
+hasFurniture, stashEmpty = false, false
+assert(service.GetRentalPickupState(1, "11", "tenant", 10, 20000).available == true)
+stashEmpty = nil
+assert(service.GetRentalPickupState(1, "11", "tenant", 10, 20000) == nil)
 
 local ownerHouse = setup(2, "new-tenant")
 ownerHouse.playersInside["3"] = true

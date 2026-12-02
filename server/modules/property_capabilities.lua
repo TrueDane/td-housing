@@ -108,6 +108,7 @@ local rentalExports = {
 	ConfirmRentalVacant = PropertyCapabilityService.ConfirmRentalVacant,
 	ValidateNewRentalStash = PropertyCapabilityService.ValidateNewRentalStash,
 	OpenRentalPickup = PropertyCapabilityService.OpenRentalPickup,
+	GetRentalPickupState = PropertyCapabilityService.GetRentalPickupState,
 }
 
 for name, handler in pairs(rentalExports) do

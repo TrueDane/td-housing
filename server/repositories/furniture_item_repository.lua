@@ -77,6 +77,16 @@ function repository.Contract(contractId)
 	return query("SELECT * FROM td_housing_furniture_items WHERE contract_id = ?", { contractId })
 end
 
+function repository.HasArchivedItems(contractId, holder)
+	return MySQL.scalar.await(
+		[[SELECT EXISTS (
+            SELECT 1 FROM td_housing_furniture_items WHERE contract_id = ?
+                AND BINARY holder = BINARY ? AND state IN ('archived', 'returning')
+        )]],
+		{ contractId, holder }
+	) == 1
+end
+
 function repository.PendingPlacements(holder)
 	return query("SELECT * FROM td_housing_furniture_items WHERE holder = ? AND state = 'placing'", { holder })
 end
