@@ -1,0 +1,2 @@
+TDHousingFurnitureCatalog.Publish()
+TDHousingFurnitureCatalog = nil

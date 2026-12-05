@@ -349,6 +349,11 @@ after restarting Housing, Realtor and Rentals.
 
 ## Furniture items
 
+The definitions in `config/furniture/` assign stable model categories and
+proposed future item names. The current shop still reads the original
+`Config.Furnitures` layout. See the [phase 1 catalog review](docs/furniture-catalog-audit.md)
+for the model counts, duplicate entries and assignments awaiting approval.
+
 The Housing catalog and modeler are used for shopping, placement, moving and
 packing. Ordinary furnishings are bought with bank funds and issued as
 non-stackable `td_furniture` items. Use the item from the Ox inventory
