@@ -105,11 +105,6 @@ TDHousingFurnitureCatalog.Register("bathroom", {
             label = "Tray Soap",
             price = 100,
         },
-        [22] = {
-            object = "prop_bar_sink_01",
-            label = "Sink",
-            price = 100,
-        },
         [23] = {
             object = "apa_mp_h_bathtub_01",
             label = "Bath",

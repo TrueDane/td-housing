@@ -20,6 +20,7 @@ local categories = {
     door = {},
     wall = {},
     system = {},
+    pending_review = {},
 }
 
 -- This layout is the existing catalog order used by the shop and server lookups.

@@ -5,16 +5,6 @@ TDHousingFurnitureCatalog.Register("shelf", {
             label = "Book Unit",
             price = 2500,
         },
-        [30] = {
-            object = "apa_mp_h_str_shelffloorm_02",
-            label = "Large modern cupboard",
-            price = 500,
-        },
-        [36] = {
-            object = "v_corp_offshelf",
-            label = "Filing cabinet groot",
-            price = 1000,
-        },
         [37] = {
             object = "v_61_lng_mesh_unitc",
             label = "Bookcase white",
@@ -38,11 +28,6 @@ TDHousingFurnitureCatalog.Register("shelf", {
         [45] = {
             object = "imp_prop_impexp_parts_rack_05a",
             label = "car parts 3",
-            price = 750,
-        },
-        [52] = {
-            object = "apa_mp_h_str_shelffreel_01",
-            label = "ikea closet",
             price = 750,
         },
     },

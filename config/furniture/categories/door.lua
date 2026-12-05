@@ -1,18 +1,4 @@
 TDHousingFurnitureCatalog.Register("door", {
-    storage = {
-        [31] = {
-            object = "v_ilev_frnkwarddr1",
-            label = "Cupboard franklin",
-            price = 500,
-        },
-    },
-    wall_decorations = {
-        [22] = {
-            object = "v_ilev_ra_doorsafe",
-            label = "Luxury deco",
-            price = 250,
-        },
-    },
     doors = {
         [1] = {
             object = "v_ilev_fa_frontdoor",

@@ -78,7 +78,7 @@ for file in files:lines() do
     definitions[#definitions + 1] = file
 end
 assert(files:close())
-assert(#definitions == 21)
+assert(#definitions == 22)
 
 local function loadCatalog(visitRegistry)
     local env = configEnvironment()
@@ -112,6 +112,7 @@ end
 local config = loadCatalog()
 local occurrences = {}
 local rows, unique, duplicates = 0, 0, 0
+local pendingRows, pendingModels = 0, 0
 for _, group in ipairs(config.Furnitures) do
     for _, entry in ipairs(group.items) do
         rows = rows + 1
@@ -123,16 +124,22 @@ end
 for model, category in pairs(config.FurnitureCategoryByModel) do
     assert(occurrences[model] and config.FurnitureCategories[category])
     unique = unique + 1
+    if category == "pending_review" then
+        pendingRows = pendingRows + occurrences[model]
+        pendingModels = pendingModels + 1
+    end
     if occurrences[model] > 1 then
         duplicates = duplicates + 1
     end
 end
 assert(#config.Furnitures == 16 and rows == 886 and unique == 879 and duplicates == 7)
+assert(pendingRows == 45 and pendingModels == 44)
 assert(fingerprint(config.Furnitures) == "eefdacf5adc6031b", "Existing catalog data or order changed")
 
 local itemCategories = 0
+local reserved = { door = true, wall = true, system = true, pending_review = true }
 for category, data in pairs(config.FurnitureCategories) do
-    if category == "door" or category == "wall" or category == "system" then
+    if reserved[category] then
         assert(data.future_item == nil)
     else
         assert(data.future_item == "furniture_" .. category)
@@ -141,9 +148,61 @@ for category, data in pairs(config.FurnitureCategories) do
 end
 assert(itemCategories == 18)
 assert(config.FurnitureCategoryByModel.v_res_tre_wardrobe == "system")
+local functionalWardrobe = config.Furnitures[1].items[2]
+local ordinaryWardrobe = config.Furnitures[4].items[21]
+assert(functionalWardrobe.object == ordinaryWardrobe.object and ordinaryWardrobe.object == "v_res_tre_wardrobe")
+assert(functionalWardrobe.type == "clothing" and ordinaryWardrobe.type == nil)
+assert(functionalWardrobe.price == 0 and functionalWardrobe.max == 2 and ordinaryWardrobe.price == 2500)
 assert(config.FurnitureCategoryByModel.v_corp_cabshelves01 == "cabinet")
-assert(config.FurnitureCategoryByModel.v_ilev_frnkwarddr1 == "door")
+assert(config.FurnitureCategoryByModel.v_ilev_fa_frontdoor == "door")
 assert(config.FurnitureCategoryByModel.ps_wall_aqua == "wall")
+
+local expectedCategories = {
+    sofa = { "imp_prop_impexp_sofabed_01a", "prop_t_sofa_02" },
+    chair = {
+        "v_corp_facebeanbag",
+        "v_res_fh_pouf",
+        "apa_mp_h_yacht_stool_01",
+        "v_res_mbottoman",
+        "prop_bar_stool_01",
+    },
+    outdoor = {
+        "prop_yacht_lounger",
+        "prop_yacht_seat_01",
+        "prop_yacht_seat_02",
+        "prop_yacht_seat_03",
+        "prop_yacht_table_01",
+        "prop_yacht_table_02",
+        "prop_yacht_table_03",
+    },
+    decoration = { "v_res_m_candle", "v_res_fa_candle03", "apa_mp_h_acc_candles_01" },
+    kitchen = { "prop_sandwich_01", "prop_drink_redwine", "prop_cs_burger_01", "prop_juice_dispenser" },
+    pending_review = {
+        "ba_wardrobe",
+        "ba_prop_battle_lights_ceiling_l_a",
+        "ba_prop_battle_lights_ceiling_l_b",
+        "ba_prop_battle_lights_ceiling_l_c",
+        "ba_prop_battle_lights_ceiling_l_d",
+        "ba_prop_battle_lights_ceiling_l_e",
+        "ba_prop_battle_lights_ceiling_l_f",
+        "ba_prop_battle_lights_wall_l_a",
+        "ba_prop_battle_lights_wall_l_b",
+        "ba_prop_battle_lights_wall_l_c",
+        "apa_mp_stilts_bed_art",
+        "apa_mp_stilts_a_study_pics",
+        "v_res_m_palmplant1",
+        "v_20_ornaeagle",
+        "prop_tumbler_01",
+        "apa_mp_h_stn_sofa_daybed_01",
+        "apa_mp_h_str_avunits_04",
+        "v_ilev_frnkwarddr1",
+    },
+}
+for category, models in pairs(expectedCategories) do
+    for _, model in ipairs(models) do
+        assert(config.FurnitureCategoryByModel[model] == category, model .. " should be in " .. category)
+    end
+end
 
 local function rejected(action, message)
     local ok, reason = pcall(action)

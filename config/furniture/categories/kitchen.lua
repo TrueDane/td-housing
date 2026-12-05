@@ -244,11 +244,6 @@ TDHousingFurnitureCatalog.Register("kitchen", {
             label = "Peanuts",
             price = 100,
         },
-        [80] = {
-            object = "prop_tumbler_01",
-            label = "Tumbler",
-            price = 100,
-        },
         [87] = {
             object = "prop_champ_cool",
             label = "Champagne cooler",

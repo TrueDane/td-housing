@@ -1,5 +1,10 @@
 TDHousingFurnitureCatalog.Register("armchair", {
     couches = {
+        [3] = {
+            object = "prop_ld_farm_chair01",
+            label = "Old chair",
+            price = 250,
+        },
         [6] = {
             object = "v_res_d_armchair",
             label = "Old 1 Seat Couch Yellow",
@@ -61,16 +66,6 @@ TDHousingFurnitureCatalog.Register("armchair", {
             object = "prop_couch_sm_02",
             label = "Orange armchair",
             price = 300,
-        },
-        [52] = {
-            object = "apa_mp_h_stn_sofa_daybed_01",
-            label = "Lounge chair",
-            price = 500,
-        },
-        [53] = {
-            object = "apa_mp_h_stn_sofa_daybed_02",
-            label = "Lounge chair 2",
-            price = 500,
         },
         [59] = {
             object = "apa_mp_h_stn_chairarm_01",

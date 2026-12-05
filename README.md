@@ -352,7 +352,9 @@ after restarting Housing, Realtor and Rentals.
 The definitions in `config/furniture/` assign stable model categories and
 proposed future item names. The current shop still reads the original
 `Config.Furnitures` layout. See the [phase 1 catalog review](docs/furniture-catalog-audit.md)
-for the model counts, duplicate entries and assignments awaiting approval.
+for the approved rules, model counts, duplicate entries and remaining visual
+checks. Entries in `pending_review` still appear in the existing catalog and
+have no future item mapping.
 
 The Housing catalog and modeler are used for shopping, placement, moving and
 packing. Ordinary furnishings are bought with bank funds and issued as

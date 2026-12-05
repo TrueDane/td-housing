@@ -20,11 +20,6 @@ TDHousingFurnitureCatalog.Register("plant", {
             label = "Plant Banana",
             price = 170,
         },
-        [6] = {
-            object = "v_res_m_palmplant1",
-            label = "Plant Palm",
-            price = 170,
-        },
         [7] = {
             object = "v_res_m_palmstairs",
             label = "Plant Palm 2",

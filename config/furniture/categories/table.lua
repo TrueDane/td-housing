@@ -5,11 +5,6 @@ TDHousingFurnitureCatalog.Register("table", {
             label = "Bed Unit",
             price = 2500,
         },
-        [7] = {
-            object = "v_res_j_tvstand",
-            label = "Tv Unit",
-            price = 2500,
-        },
         [10] = {
             object = "v_res_mconsolemod",
             label = "Console Unit",
@@ -34,11 +29,6 @@ TDHousingFurnitureCatalog.Register("table", {
             object = "v_res_tre_bedsidetableb",
             label = "Side Unit 2",
             price = 2500,
-        },
-        [57] = {
-            object = "gr_prop_gr_bench_04b",
-            label = "Biker Bench",
-            price = 750,
         },
     },
     tables = {
@@ -120,16 +110,6 @@ TDHousingFurnitureCatalog.Register("table", {
         [18] = {
             object = "v_res_tre_table2",
             label = "Table 2",
-            price = 500,
-        },
-        [19] = {
-            object = "v_res_tre_tvstand",
-            label = "Tv Table",
-            price = 500,
-        },
-        [20] = {
-            object = "v_res_tre_tvstand_tall",
-            label = "Tv Table Tall",
             price = 500,
         },
         [21] = {
@@ -266,13 +246,6 @@ TDHousingFurnitureCatalog.Register("table", {
             object = "xm_prop_lab_desk_01",
             label = "lab table",
             price = 1000,
-        },
-    },
-    kitchen = {
-        [36] = {
-            object = "p_new_j_counter_02",
-            label = "Counter",
-            price = 500,
         },
     },
     misc = {

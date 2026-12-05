@@ -1,23 +1,4 @@
 TDHousingFurnitureCatalog.Register("decoration", {
-    wall_decorations = {
-        [4] = {
-            object = "ex_office_swag_paintings03",
-            label = "Paintingen Ground",
-            price = 1000,
-        },
-    },
-    plants = {
-        [4] = {
-            object = "v_res_mvasechinese",
-            label = "Plant Chinese",
-            price = 170,
-        },
-        [8] = {
-            object = "v_res_m_urn",
-            label = "Plant Urn",
-            price = 170,
-        },
-    },
     detailing = {
         [1] = {
             object = "v_res_r_figcat",
@@ -142,11 +123,6 @@ TDHousingFurnitureCatalog.Register("decoration", {
         [33] = {
             object = "v_res_m_statue",
             label = "Sculpture",
-            price = 300,
-        },
-        [34] = {
-            object = "v_20_ornaeagle",
-            label = "Figurine adelaar",
             price = 300,
         },
         [35] = {

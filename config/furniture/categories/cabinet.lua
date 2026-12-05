@@ -85,11 +85,6 @@ TDHousingFurnitureCatalog.Register("cabinet", {
             label = "Filing cabinet black",
             price = 1000,
         },
-        [38] = {
-            object = "ba_wardrobe",
-            label = "kledingkast",
-            price = 500,
-        },
         [39] = {
             object = "apa_mp_h_str_sideboardl_06",
             label = "Cupboard  modern",
@@ -144,43 +139,6 @@ TDHousingFurnitureCatalog.Register("cabinet", {
             object = "bkr_prop_biker_garage_locker_01",
             label = "Biker Locker",
             price = 750,
-        },
-    },
-    electronics = {
-        [32] = {
-            object = "apa_mp_h_str_avunits_04",
-            label = "flatscreen meubel",
-            price = 5500,
-        },
-        [33] = {
-            object = "apa_mp_h_str_avunits_01",
-            label = "flatscreen meubel 2",
-            price = 5500,
-        },
-        [36] = {
-            object = "apa_mp_h_str_avunitl_01_b",
-            label = "flat screen furniture 3",
-            price = 5500,
-        },
-        [37] = {
-            object = "apa_mp_h_str_avunitl_04",
-            label = "flat screen furniture 4",
-            price = 5500,
-        },
-        [38] = {
-            object = "apa_mp_h_str_avunitm_01",
-            label = "flat screen furniture 5",
-            price = 5500,
-        },
-        [39] = {
-            object = "apa_mp_h_str_avunitm_03",
-            label = "flat screen furniture 6",
-            price = 5500,
-        },
-        [40] = {
-            object = "apa_mp_h_str_avunits_04",
-            label = "flat screen furniture 7",
-            price = 5500,
         },
     },
     tables = {

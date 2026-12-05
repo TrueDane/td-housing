@@ -12,16 +12,6 @@ TDHousingFurnitureCatalog.Register("wall_decor", {
             label = "Painting whit marks",
             price = 1000,
         },
-        [2] = {
-            object = "v_ind_cs_toolboard",
-            label = "Tools",
-            price = 500,
-        },
-        [3] = {
-            object = "apa_mp_stilts_bed_art",
-            label = "3d art",
-            price = 300,
-        },
         [5] = {
             object = "ex_mp_h_acc_artwallm_03",
             label = "abstract Painting",
@@ -51,11 +41,6 @@ TDHousingFurnitureCatalog.Register("wall_decor", {
             object = "ex_p_h_acc_artwallm_03",
             label = "abstract Painting 5",
             price = 750,
-        },
-        [11] = {
-            object = "apa_mp_stilts_a_study_pics",
-            label = "Paintingen",
-            price = 500,
         },
         [12] = {
             object = "apa_mp_h_acc_artwallm_02",

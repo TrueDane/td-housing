@@ -1,10 +1,5 @@
 TDHousingFurnitureCatalog.Register("dresser", {
     storage = {
-        [2] = {
-            object = "v_res_d_dressingtable",
-            label = "Dressing Table",
-            price = 2500,
-        },
         [8] = {
             object = "v_res_mbdresser",
             label = "Dresser Unit",

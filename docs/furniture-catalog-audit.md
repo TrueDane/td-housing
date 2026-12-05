@@ -7,43 +7,58 @@ rows, including order, labels, model spelling, prices, types and limits.
 The catalog has no image fields. Housing still previews the same model
 names through the existing modeler, and the resource assets are unchanged.
 
-## Proposed categories
+## Approved catalog rules and item mappings
 
-The category ID is independent of the legacy shop label. A model has one
-proposed category, including when it has multiple legacy entries. The
-`future_item` column is a mapping for review.
+The category ID is independent of the legacy shop label. Each model
+has a single phase 1 category, including when it has multiple legacy
+entries. The 18 future item names are catalog metadata.
+
+- Sofa beds use `sofa`. Pouffes, stools and beanbag chairs use `chair`.
+- Outdoor chairs and tables use `outdoor`.
+- Candles use `decoration`. Static food and drink props use `kitchen`.
+- Doors, walls and functional system furniture use their reserved groups.
+- Models awaiting visual confirmation use `pending_review` and have no
+  future item assigned. Their shop entries remain in place.
 
 | Category ID | Future item | Entries | Unique models |
 | --- | --- | ---: | ---: |
 | `sofa` | `furniture_sofa` | 50 | 50 |
-| `armchair` | `furniture_armchair` | 23 | 23 |
-| `chair` | `furniture_chair` | 61 | 61 |
-| `table` | `furniture_table` | 55 | 54 |
+| `armchair` | `furniture_armchair` | 22 | 22 |
+| `chair` | `furniture_chair` | 58 | 58 |
+| `table` | `furniture_table` | 50 | 49 |
 | `bed` | `furniture_bed` | 18 | 18 |
-| `cabinet` | `furniture_cabinet` | 43 | 41 |
-| `shelf` | `furniture_shelf` | 11 | 11 |
-| `dresser` | `furniture_dresser` | 5 | 5 |
-| `lighting` | `furniture_lighting` | 63 | 63 |
+| `cabinet` | `furniture_cabinet` | 35 | 34 |
+| `shelf` | `furniture_shelf` | 8 | 8 |
+| `dresser` | `furniture_dresser` | 4 | 4 |
+| `lighting` | `furniture_lighting` | 51 | 51 |
 | `electronics` | `furniture_electronics` | 52 | 49 |
 | `appliance` | `furniture_appliance` | 28 | 28 |
-| `kitchen` | `furniture_kitchen` | 96 | 96 |
-| `bathroom` | `furniture_bathroom` | 32 | 32 |
-| `plant` | `furniture_plant` | 46 | 46 |
-| `wall_decor` | `furniture_wall_decor` | 26 | 26 |
-| `decoration` | `furniture_decoration` | 101 | 101 |
+| `kitchen` | `furniture_kitchen` | 95 | 95 |
+| `bathroom` | `furniture_bathroom` | 31 | 31 |
+| `plant` | `furniture_plant` | 45 | 45 |
+| `wall_decor` | `furniture_wall_decor` | 23 | 23 |
+| `decoration` | `furniture_decoration` | 97 | 97 |
 | `outdoor` | `furniture_outdoor` | 7 | 7 |
 | `misc` | `furniture_misc` | 124 | 124 |
-| `door` | Reserved | 32 | 32 |
+| `door` | Reserved | 30 | 30 |
 | `wall` | Reserved | 10 | 10 |
 | `system` | Reserved | 3 | 2 |
+| `pending_review` | Visual review pending | 45 | 44 |
 | **Total** | | **886** | **879** |
 
-The 30 existing typed door entries keep `type = "door"`. The two additional
-models classified as doors keep their original untyped behavior. The nine
-streamed `ps_wall_*` pieces and the padded wall are reserved. The functional
-storage box and wardrobe retain their `storage` and `clothing` types, zero
-prices and limits of two. Both rows for the wardrobe model are reserved for
-future item mapping.
+All 30 typed doors keep `type = "door"`. The nine streamed `ps_wall_*`
+pieces and the padded wall are reserved. The functional storage box and
+wardrobe retain their `storage` and `clothing` types, zero prices and
+limits of two.
+
+### Phase 2 requirement for the wardrobe variants
+
+The two `v_res_tre_wardrobe` entries share a model. Phase 2 must distinguish
+them using the model and legacy function type. The ordinary, untyped
+Wardrobe Unit at $2,500 must be eligible for `furniture_cabinet`. The
+functional `clothing` wardrobe at $0 must stay on the existing system path
+with its limit of two. Both rows are reserved in phase 1 to prevent applying
+a future item to both variants through a model-only lookup.
 
 ## Duplicate model names
 
@@ -74,23 +89,30 @@ clear mismatches from the legacy headings.
 | Tables and Detailing | `v_res_m_stool` goes to `chair`. Sideboards `v_res_tre_sideboard` and `v_med_p_sideboard` go to `cabinet`. The teapot goes to `kitchen`. |
 | Misc | The padded wall goes to `wall`. The dresser, chairs, fridge, cash register and radio go to their specific categories. |
 
-Review these assignments in FiveM before phase 2.
+The seven yacht models in `outdoor` were checked against reference images.
+The set contains a deck lounger, three deck seats and three deck tables.
+The same image set shows that `prop_ld_farm_chair01` has upholstered arms and
+that `prop_devin_box_closed` is a crate despite its legacy “Bean Bag 1”
+label. The original storefront labels are retained.
+[Model reference images](https://github.com/PN-ProjectNexus/fivem-props-image/tree/b8ef450286720af6c82307b59a0e8de63b59d425/images)
 
-| Proposed assignment | Review point |
+### Visual decisions still open
+
+The following 29 models are held in `pending_review`. Check their appearance
+or primary purpose before assigning a future item. The 15 additional model
+names listed under Model validity are also held in this group.
+
+| Models | What to verify |
 | --- | --- |
-| `system` for both `v_res_tre_wardrobe` entries | Verify whether the ordinary storefront variant should eventually have a cabinet item. Keeping the model reserved avoids conflating the functional wardrobe and the ordinary prop. |
-| `door` for `v_ilev_frnkwarddr1`, `v_ilev_ra_doorsafe` and `prop_cs_fridge_door` | Inspect the wardrobe door, safe panel and fridge door as props. Review eligibility for a future item. The first two stay untyped. The fridge door retains its existing door type. |
-| `sofa` for `imp_prop_impexp_sofabed_01a` and `prop_t_sofa_02` | Confirm the intended category for convertible seating. |
-| `chair` for `prop_ld_farm_chair01`, `v_res_mp_stripchair` and `v_res_fh_singleseat`; `armchair` for `apa_mp_h_stn_sofa_daybed_01` and `apa_mp_h_stn_sofa_daybed_02` | Inspect upholstery and default use to settle the chair, armchair and sofa boundaries. Pouffes, stools and ottomans are provisionally treated as seats. |
-| `outdoor` for `prop_yacht_lounger`, the three `prop_yacht_seat_*` models and the three `prop_yacht_table_*` models | Confirm that the deck set should take precedence over its seating and table categories. Yacht interior furniture keeps its furniture category. |
-| `cabinet` for `apa_mp_h_str_avunit*` and `table` for `v_res_j_tvstand`, `v_res_tre_tvstand` and `v_res_tre_tvstand_tall` | Review whether the AV models are empty cabinets or have built-in electronics. Confirm the TV stand and cabinet boundary. |
-| `shelf` for `apa_mp_h_str_shelffloorm_02`, `apa_mp_h_str_shelffreel_01` and `v_corp_offshelf` | Their legacy labels refer to cupboards or cabinets. Check whether shelves are the primary model feature. |
-| `dresser` for `v_res_d_dressingtable`; `table` for `p_new_j_counter_02`, `prop_pooltable_02` and `gr_prop_gr_bench_04b` | Confirm the primary use of the vanity, counter, pool table and workbench. |
-| `decoration` for `v_res_mvasechinese`, `v_res_m_urn` and `ex_office_swag_paintings03` | Check the vase for integrated foliage, and the paintings for floor-supported display. |
-| `wall_decor` for `prop_coathook_01` and `v_ind_cs_toolboard`; `bathroom` for `prop_bar_sink_01` | Confirm the boundary between wall-mounted utility and decoration, and between bathroom and bar fixtures. |
-| `lighting` for `V_44_D_emis`, `prop_dummy_light` and `v_res_mplanttongue`; `decoration` for candle props | Inspect whether each candidate is a visible lamp and whether any candles should be sold as lighting. |
-| `kitchen` for static food, drink props, the bar pumps and `prop_juice_dispenser` | Review the boundary between kitchen display objects and appliances. A catalog mapping does not grant any gameplay function. |
-| `misc` for crates, bags, tools, sports props and other utility objects | Review which of these should eventually be available as furniture items. Models such as `prop_devin_box_closed` have legacy labels that do not describe the object name. |
+| `v_res_mp_stripchair`, `v_res_fh_singleseat`, `apa_mp_h_stn_sofa_daybed_01`, `apa_mp_h_stn_sofa_daybed_02` | Verify whether the models are upright chairs, upholstered armchairs or elongated seating. The two entries explicitly labeled Sofa bed are already in `sofa`. |
+| `v_ilev_frnkwarddr1`, `v_ilev_ra_doorsafe` | Verify how the wardrobe and safe panels are attached and whether they should be reserved with doors. Both legacy rows are untyped. |
+| `apa_mp_h_str_avunits_04`, `apa_mp_h_str_avunits_01`, `apa_mp_h_str_avunitl_01_b`, `apa_mp_h_str_avunitl_04`, `apa_mp_h_str_avunitm_01`, `apa_mp_h_str_avunitm_03` | Inspect each AV unit for built-in electronics or empty cabinetry. The first model has two legacy catalog entries. |
+| `v_res_j_tvstand`, `v_res_tre_tvstand`, `v_res_tre_tvstand_tall` | Check whether the stands are open tables or storage units. |
+| `apa_mp_h_str_shelffloorm_02`, `apa_mp_h_str_shelffreel_01`, `v_corp_offshelf` | Check whether open shelves or closed cupboards dominate each model. |
+| `v_res_d_dressingtable`, `p_new_j_counter_02`, `gr_prop_gr_bench_04b` | Inspect the vanity, combined counter and workbench to settle the boundary between tables, drawers and cabinets. |
+| `v_res_mvasechinese`, `v_res_m_urn`, `ex_office_swag_paintings03` | Check the vase and urn for foliage and the paintings for floor or wall placement. |
+| `v_ind_cs_toolboard`, `prop_bar_sink_01` | Decide whether the toolboard is an accessory or utility furniture, and whether the bar sink belongs with kitchen or bathroom fixtures. |
+| `V_44_D_emis`, `prop_dummy_light`, `v_res_mplanttongue` | Verify that these render as visible lamps or identify their actual model type. The dummy light reference image shows only a small component. |
 
 ## Model validity
 
@@ -99,8 +121,8 @@ the pinned [GTA V object dump](https://github.com/DurtyFree/gta-v-data-dumps/blo
 and nine are streamed by this repository. Fifteen names were absent from
 both sources. These may depend on the deployed build, an external stream
 or a legacy spelling. Check them with `IsModelInCdimage(joaat(model))` on
-NexGenRP and inspect their preview. Every entry remains available to the
-existing catalog.
+NexGenRP and inspect their preview. All 15 names retain their legacy catalog
+entries and stay in `pending_review` until the runtime checks are complete.
 
 | Legacy entries | Names to verify |
 | --- | --- |
@@ -127,5 +149,6 @@ catalog fingerprint and invalid registrations. Phase 1 relies on the
 existing Housing resource setup. Existing deployments with custom catalog
 rows should carry those rows and their legacy positions into the new files.
 
-Approve the proposed categories and model checks before merging phase 1
-or beginning phase 2.
+Leave unconfirmed entries in `pending_review` until the visual decisions
+are recorded. Report the revised phase 1 catalog and its checks before merge.
+Phase 2 requires separate approval.

@@ -5,16 +5,6 @@ TDHousingFurnitureCatalog.Register("chair", {
             label = "Threesits couch",
             price = 700,
         },
-        [3] = {
-            object = "prop_ld_farm_chair01",
-            label = "Old chair",
-            price = 250,
-        },
-        [11] = {
-            object = "v_res_mp_stripchair",
-            label = "Couch 3",
-            price = 700,
-        },
     },
     chairs = {
         [1] = {
@@ -60,11 +50,6 @@ TDHousingFurnitureCatalog.Register("chair", {
         [10] = {
             object = "v_res_fh_kitnstool",
             label = "Chair 4",
-            price = 700,
-        },
-        [11] = {
-            object = "v_res_fh_singleseat",
-            label = "High chair 3",
             price = 700,
         },
         [13] = {

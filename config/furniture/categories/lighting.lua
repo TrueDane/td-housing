@@ -45,11 +45,6 @@ TDHousingFurnitureCatalog.Register("lighting", {
             label = "Bed Lamp",
             price = 100,
         },
-        [10] = {
-            object = "v_res_mplanttongue",
-            label = "Plant Tongue Lamp",
-            price = 100,
-        },
         [11] = {
             object = "v_res_mtblelampmod",
             label = "Table Lamp 3",
@@ -90,19 +85,9 @@ TDHousingFurnitureCatalog.Register("lighting", {
             label = "GC Lamp",
             price = 100,
         },
-        [19] = {
-            object = "prop_dummy_light",
-            label = "Flickering Light",
-            price = 100,
-        },
         [20] = {
             object = "prop_ld_cont_light_01",
             label = "Side Wall Light",
-            price = 100,
-        },
-        [21] = {
-            object = "V_44_D_emis",
-            label = "Test Light",
             price = 100,
         },
         [22] = {
@@ -125,11 +110,6 @@ TDHousingFurnitureCatalog.Register("lighting", {
             label = "industrieel licht2",
             price = 100,
         },
-        [26] = {
-            object = "ba_prop_battle_lights_ceiling_l_a",
-            label = "hanging lamp",
-            price = 300,
-        },
         [27] = {
             object = "v_med_p_floorlamp",
             label = "Big lamp",
@@ -138,31 +118,6 @@ TDHousingFurnitureCatalog.Register("lighting", {
         [28] = {
             object = "v_club_vu_lamp",
             label = "Smal lamp",
-            price = 100,
-        },
-        [29] = {
-            object = "ba_prop_battle_lights_wall_l_a",
-            label = "Wall lamp",
-            price = 100,
-        },
-        [30] = {
-            object = "ba_prop_battle_lights_ceiling_l_c",
-            label = "hanging lamp 2",
-            price = 300,
-        },
-        [31] = {
-            object = "ba_prop_battle_lights_ceiling_l_b",
-            label = "kroonluchter 2",
-            price = 300,
-        },
-        [32] = {
-            object = "ba_prop_battle_lights_wall_l_c",
-            label = "Wall lamp 2",
-            price = 100,
-        },
-        [33] = {
-            object = "ba_prop_battle_lights_wall_l_b",
-            label = "Wall lamp 3",
             price = 100,
         },
         [34] = {
@@ -198,21 +153,6 @@ TDHousingFurnitureCatalog.Register("lighting", {
         [40] = {
             object = "apa_mp_h_ceiling_light_02_day",
             label = "ceiling light 2",
-            price = 100,
-        },
-        [41] = {
-            object = "ba_prop_battle_lights_ceiling_l_d",
-            label = "commercial 3",
-            price = 100,
-        },
-        [42] = {
-            object = "ba_prop_battle_lights_ceiling_l_f",
-            label = "ceiling light 3",
-            price = 100,
-        },
-        [43] = {
-            object = "ba_prop_battle_lights_ceiling_l_e",
-            label = "ceiling light 4",
             price = 100,
         },
         [44] = {
