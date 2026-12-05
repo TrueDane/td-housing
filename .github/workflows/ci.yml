@@ -72,6 +72,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y lua5.4
 
+      - name: Check furniture catalog formatting
+        uses: JohnnyMorganz/stylua-action@v4
+        with:
+          version: latest
+          token: ${{ secrets.GITHUB_TOKEN }}
+          args: --check --indent-type Spaces --indent-width 4 --column-width 120 config/furniture tests/furniture_catalog.lua
+
+      - name: Check furniture catalog compatibility
+        run: lua5.4 tests/furniture_catalog.lua
+
       - name: Check migrated Lua syntax
         run: |
           luac5.4 -p fxmanifest.lua
